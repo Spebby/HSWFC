@@ -15,6 +15,7 @@ public class UIController : MonoBehaviour
     [SerializeField] private TMP_InputField heightInput;
     [SerializeField] private Slider regionalBiasSlider;
     [SerializeField] private TMP_Text regionalBiasValue;
+    [SerializeField] private TMP_InputField biomeScaleInput;
 
     private Coroutine regenerationCoroutine;
 
@@ -28,12 +29,14 @@ public class UIController : MonoBehaviour
         seedInput.SetTextWithoutNotify(generator.seed.ToString());
         widthInput.SetTextWithoutNotify(generator.width.ToString());
         heightInput.SetTextWithoutNotify(generator.height.ToString());
+        biomeScaleInput.SetTextWithoutNotify(generator.biomeScale.ToString());
 
         // listeners
         seedInput.onEndEdit.AddListener(ChangeSeed);
         widthInput.onEndEdit.AddListener(ChangeWidth);
         heightInput.onEndEdit.AddListener(ChangeHeight);
         regionalBiasSlider.onValueChanged.AddListener(ChangeRegionalBias);
+        biomeScaleInput.onEndEdit.AddListener(ChangeBiomeScale);
     }
 
     private void ChangeSeed(string value)
@@ -96,11 +99,32 @@ public class UIController : MonoBehaviour
         generator.Generate();
     }
 
+    private void ChangeBiomeScale(string value)
+    {
+        if (float.TryParse(value, out float newScale)
+            && !float.IsNaN(newScale)
+            && !float.IsInfinity(newScale))
+        {
+            newScale = Mathf.Max(1f, newScale);
+
+            if (!Mathf.Approximately(generator.biomeScale, newScale))
+            {
+                generator.biomeScale = newScale;
+                generator.Generate();
+            }
+        }
+
+        biomeScaleInput.SetTextWithoutNotify(
+            generator.biomeScale.ToString()
+        );
+    }
+
     private void OnDestroy()
     {
         seedInput.onEndEdit.RemoveListener(ChangeSeed);
         widthInput.onEndEdit.RemoveListener(ChangeWidth);
         heightInput.onEndEdit.RemoveListener(ChangeHeight);
         regionalBiasSlider.onValueChanged.RemoveListener(ChangeRegionalBias);
+        biomeScaleInput.onEndEdit.RemoveListener(ChangeBiomeScale);
     }
 }
