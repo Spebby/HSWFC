@@ -28,7 +28,7 @@ namespace WFC.Core {
         public ulong* windowMarkers;       // [windowCount][wordsPerDomain]
         public ulong* windowFeasibleMasks; // [windowCount][WFCRules.FEASIBLE_WORDS]
         public ulong* initialDomains;      // [cellCount][wordsPerDomain]
-        public int* result;                // [cellCount] tile (route) index per cell, written on success
+        public int* result;                // [cellCount] tile (path) index per cell, written on success
         public int* resultInfo;            // [3]: status, failCell, attempts
 
         // working domain buffers: [cellCount][wordsPerDomain]
@@ -51,10 +51,10 @@ namespace WFC.Core {
         public byte* queuedFlags;  // [2 * cellCount] adjacency and window flags
         public byte* changedFlags; // [cellCount]
 
-        // Hierarchy. Tiles are routes: route r's incoming edges occupy [routeOffsets[r], routeOffsets[r + 1])
-        // of routeEdges, root first (-1). Flat WFC is a root with one leaf per tile.
-        public int* routeOffsets;  // [tileCount + 1]
-        public int* routeEdges;    // [total route length]
+        // Hierarchy. Tiles are paths: path r's incoming edges occupy [pathOffsets[r], pathOffsets[r + 1])
+        // of pathEdges, root first (-1). Flat WFC is a root with one leaf per tile.
+        public int* pathOffsets;  // [tileCount + 1]
+        public int* pathEdges;    // [total path length]
         public float* edgeWeights; // [edgeCount] authored weight of each child edge
         public int* edgeList;      // [edgeCount] scratch
         public int* edgeCounts;    // [edgeCount] scratch
@@ -96,8 +96,8 @@ namespace WFC.Core {
         #endregion
 
         #region Hierarchy buffers
-        readonly int* _routeOffsets;
-        readonly int* _routeEdges;
+        readonly int* _pathOffsets;
+        readonly int* _pathEdges;
         readonly float* _edgeWeights;
         readonly int* _edgeList;
         readonly int* _edgeCounts;
@@ -162,8 +162,8 @@ namespace WFC.Core {
             _baseDomains         = a.baseDomains;
             _scratch             = a.scratch;
             _windowMarkers       = a.windowMarkers;
-            _routeOffsets        = a.routeOffsets;
-            _routeEdges          = a.routeEdges;
+            _pathOffsets        = a.pathOffsets;
+            _pathEdges          = a.pathEdges;
             _edgeWeights         = a.edgeWeights;
             _edgeList            = a.edgeList;
             _edgeCounts          = a.edgeCounts;
@@ -239,7 +239,7 @@ namespace WFC.Core {
                 // if failed, discard attempt and retry
                 if (!ok) continue;
 
-                // extract resolved tile (route) index & report success
+                // extract resolved tile (path) index & report success
                 for (int i = 0; i < _cellCount; i++) _result[i] = D(i).FirstSet();
                 Finish((int)WFCStatus.Success, -1, attempt);
                 return;
@@ -312,7 +312,7 @@ namespace WFC.Core {
             Domain scratch = new(_scratch, _wordsPerDomain);
             int    x       = cell % _w, y = cell / _w;
 
-            for (int d = 0; d < Count; d++) {
+            for (int d = 0; d < COUNT; d++) {
                 Direction dir = (Direction)d;
                 int       nx  = x + Dx(dir), ny = y + Dy(dir);
                 if (IsOutOfBounds(nx, ny, _w, _h)) continue;
@@ -383,7 +383,7 @@ namespace WFC.Core {
 
                 if (!centre.IsCollapsed) continue;
 
-                for (int d = 0; d < Count; d++) {
+                for (int d = 0; d < COUNT; d++) {
                     Direction dir = (Direction)d;
                     int       nx  = cx + Dx(dir), ny = cy + Dy(dir);
                     if (IsOutOfBounds(nx, ny, _w, _h)) continue;
@@ -405,7 +405,7 @@ namespace WFC.Core {
         void GetWindowMarkerMasks(int cx, int cy, Domain marker, out int mustMask, out int mayMask) {
             mustMask = 0;
             mayMask  = 0;
-            for (int d = 0; d < Count; d++) {
+            for (int d = 0; d < COUNT; d++) {
                 Direction dir = (Direction)d;
                 int       nx  = cx + Dx(dir), ny = cy + Dy(dir);
                 if (IsOutOfBounds(nx, ny, _w, _h)) continue;
@@ -500,10 +500,10 @@ namespace WFC.Core {
         }
 
         /// <summary>
-        /// Takes one step down the hierarchy for a cell. The cell's remaining routes share a prefix from the
+        /// Takes one step down the hierarchy for a cell. The cell's remaining paths share a prefix from the
         /// root; the first place they differ is a branch. Each distinct child edge there is weighted by its
-        /// authored weight times the mean tile weight of the routes that still use it, one is chosen, and
-        /// the routes through the others are dropped. A flat hierarchy has a single branch at the root, whose
+        /// authored weight times the mean tile weight of the paths that still use it, one is chosen, and
+        /// the paths through the others are dropped. A flat hierarchy has a single branch at the root, whose
         /// children are the tiles themselves, so this is a weighted pick among them.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -511,31 +511,31 @@ namespace WFC.Core {
             Domain domain = D(cell);
             int    first  = domain.FirstSet();
 
-            // First position at which the remaining routes use different edges.
-            int firstStart = _routeOffsets[first], firstLength = _routeOffsets[first + 1] - firstStart;
+            // First position at which the remaining paths use different edges.
+            int firstStart = _pathOffsets[first], firstLength = _pathOffsets[first + 1] - firstStart;
             int branch     = firstLength;
-            for (int route = domain.NextSet(first + 1); route >= 0; route = domain.NextSet(route + 1)) {
-                int start = _routeOffsets[route];
-                int limit = math.min(firstLength, _routeOffsets[route + 1] - start);
+            for (int path = domain.NextSet(first + 1); path >= 0; path = domain.NextSet(path + 1)) {
+                int start = _pathOffsets[path];
+                int limit = math.min(firstLength, _pathOffsets[path + 1] - start);
                 int i     = 0;
-                while (i < limit && _routeEdges[firstStart + i] == _routeEdges[start + i]) i++;
+                while (i < limit && _pathEdges[firstStart + i] == _pathEdges[start + i]) i++;
                 if (i < branch) branch = i;
             }
 
-            if (branch >= firstLength) return; // a single route has nothing left to choose
+            if (branch >= firstLength) return; // a single path has nothing left to choose
 
-            // Group the remaining routes by the edge they take at the branch.
-            for (int route = first; route >= 0; route = domain.NextSet(route + 1)) {
-                int edge = _routeEdges[_routeOffsets[route] + branch];
+            // Group the remaining paths by the edge they take at the branch.
+            for (int path = first; path >= 0; path = domain.NextSet(path + 1)) {
+                int edge = _pathEdges[_pathOffsets[path] + branch];
                 _edgeCounts[edge] = 0;
                 _edgeSums[edge]   = 0f;
             }
 
             int groups = 0;
-            for (int route = first; route >= 0; route = domain.NextSet(route + 1)) {
-                int edge                                          = _routeEdges[_routeOffsets[route] + branch];
+            for (int path = first; path >= 0; path = domain.NextSet(path + 1)) {
+                int edge                                          = _pathEdges[_pathOffsets[path] + branch];
                 if (_edgeCounts[edge]++ == 0) _edgeList[groups++] = edge;
-                _edgeSums[edge] += WeightOf(cell, route);
+                _edgeSums[edge] += WeightOf(cell, path);
             }
 
             float total = 0f;
@@ -562,8 +562,8 @@ namespace WFC.Core {
                 chosen = _edgeList[math.min((int)(_rng.NextFloat() * groups), groups - 1)];
             }
 
-            for (int route = first; route >= 0; route = domain.NextSet(route + 1)) {
-                if (_routeEdges[_routeOffsets[route] + branch] != chosen) domain.Clear(route);
+            for (int path = first; path >= 0; path = domain.NextSet(path + 1)) {
+                if (_pathEdges[_pathOffsets[path] + branch] != chosen) domain.Clear(path);
             }
         }
 

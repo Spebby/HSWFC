@@ -48,7 +48,7 @@ namespace WFC.Terrain {
                     for (int o = 0; o < ctx.terrain.count; o++) {
                         if (((ctx.terrain.overlayTargets[o] >> t) & 1UL) == 0) continue;
                         int mask = 0;
-                        for (int d = 0; d < Dirs.Count; d++) {
+                        for (int d = 0; d < Dirs.COUNT; d++) {
                             Direction dir = (Direction)d;
                             if (ctx.TerrainAt(x + Dirs.Dx(dir), y + Dirs.Dy(dir)) != o) continue;
                             mask |= 1 << d;

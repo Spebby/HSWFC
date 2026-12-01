@@ -11,7 +11,7 @@ namespace WFC.Core {
     /// MustExist[d * WordsPerDomain + w] contains tiles that require an
     /// in-grid neighbour in direction d.
     /// Window arrays are flattened by window index. A window's marker is a set of tiles, stored like
-    /// a domain, so a marker terrain can be several tiles once routes are expanded.
+    /// a domain, so a marker terrain can be several tiles once paths are expanded.
     /// </remarks>
     public sealed class WFCRules {
         /// <summary>64-bit words per tile domain.</summary>
@@ -50,7 +50,7 @@ namespace WFC.Core {
 
         /// <summary>Null when consistent. Checks that adjacency rules are symmetric across opposite directions.</summary>
         public string Validate() {
-            for (int d = 0; d < Dirs.Count; d++) {
+            for (int d = 0; d < Dirs.COUNT; d++) {
                 int opposite = (int)Dirs.Opposite((Direction)d);
                 for (int a = 0; a < count; a++) {
                     int abOffset = (d * count + a) * wordsPerDomain;
@@ -275,10 +275,10 @@ namespace WFC.Core {
             ulong[] full = FullWords();
 
             // Initialise support masks for every tile and direction.
-            ulong[] support = new ulong[checked(Dirs.Count * TileCount * WordsPerDomain)];
+            ulong[] support = new ulong[checked(Dirs.COUNT * TileCount * WordsPerDomain)];
             for (int t = 0; t < TileCount; t++) {
                 int tileOffset = t * WordsPerDomain;
-                for (int d = 0; d < Dirs.Count; d++) {
+                for (int d = 0; d < Dirs.COUNT; d++) {
                     Direction dir    = (Direction)d;
                     int       offset = (d * TileCount + t) * WordsPerDomain;
 
@@ -293,7 +293,7 @@ namespace WFC.Core {
             }
 
             // Apply explicit directional rules and their symmetric counterparts.
-            ulong[] must = new ulong[checked(Dirs.Count * WordsPerDomain)];
+            ulong[] must = new ulong[checked(Dirs.COUNT * WordsPerDomain)];
             ulong[] directionalSupport = _rules.Count == 0 ? null : new ulong[support.Length];
             if (directionalSupport != null) {
                 for (int offset = 0; offset < support.Length; offset += WordsPerDomain)

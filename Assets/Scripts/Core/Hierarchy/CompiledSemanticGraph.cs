@@ -1,42 +1,42 @@
 namespace WFC.Core {
     /// <summary>
     /// Validated graph data prepared for the solver. Treat arrays as read-only while solving.
-    /// A route is one root-to-leaf path. Routes are the solver's tiles: each is a terrain seen in the
-    /// context of the nodes above it, so a shared leaf reached through two parents is two routes.
+    /// A path is one root-to-leaf path. Paths are the solver's tiles: each is a terrain seen in the
+    /// context of the nodes above it, so a shared leaf reached through two parents is two paths.
     /// </summary>
     public class CompiledSemanticGraph {
-        public int RootId;
-        public int NodeCount;
-        public int TerrainCount;
+        public int rootId;
+        public int nodeCount;
+        public int terrainCount;
 
         // Direct outgoing edges for node n occupy [ChildOffsets[n], ChildOffsets[n + 1]).
-        public int[] ChildOffsets;
-        public int[] ChildIds;
-        public float[] ChildWeights;
+        public int[] childOffsets;
+        public int[] childIds;
+        public float[] childWeights;
 
         // Non-leaf nodes have terrain ID -1.
-        public int[] LeafTerrainIds;
+        public int[] leafTerrainIds;
 
-        // Routes are emitted in depth-first order, children in edge order.
-        public int[] RouteTerrainIds;
+        // Paths are emitted in depth-first order, children in edge order.
+        public int[] pathTerrainIds;
 
-        // Route r's nodes occupy [RouteNodeOffsets[r], RouteNodeOffsets[r + 1]) of RouteNodes.
-        public int[] RouteNodeOffsets;
+        // Path p's nodes occupy [PathNodeOffsets[p], PathNodeOffsets[p + 1]) of PathNodes.
+        public int[] pathNodeOffsets;
 
-        public int[] RouteNodes;
+        public int[] pathNodes;
 
-        // One incoming edge index per route node, or -1 for the root.
-        public int[] RouteEdgeIndices;
+        // One incoming edge index per path node, or -1 for the root.
+        public int[] pathEdgeIndices;
 
         // Declared adjacency, validated and de-duplicated, with each opposite-direction declaration added.
-        public SemanticAdjacency[] Adjacencies = System.Array.Empty<SemanticAdjacency>();
+        public SemanticAdjacency[] adjacencies = System.Array.Empty<SemanticAdjacency>();
 
-        // Preferred noise value per node and per route (NaN: no preference). A route takes the centre of the
+        // Preferred noise value per node and per path (NaN: no preference). A path takes the centre of the
         // deepest node on it that has one.
-        public float[] NodeBiomeCenters;
-        public float[] RouteBiomeCenters;
+        public float[] nodeBiomeCenters;
+        public float[] pathBiomeCenters;
 
-        public int RouteCount => RouteTerrainIds.Length;
+        public int PathCount => pathTerrainIds.Length;
 
         /// <summary>True when any node has a biome centre, so regional weights would change the result.</summary>
         public bool HasBiome { get; internal set; }

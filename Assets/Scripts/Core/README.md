@@ -148,36 +148,36 @@ Semantic DAG solving
 `SemanticGraph` contains named nodes, weighted child edges, directed adjacency
 declarations, and a terrain ID on each leaf. A child can have multiple parents.
 The compiler validates references, weights, cycles, and reachability from the root,
-then enumerates routes: root-to-leaf paths. A route is a terrain in the context
-of the nodes above it. Root → Land → Dirt and Root → Shore → Dirt are two routes
+then enumerates paths: root-to-leaf paths. A path is a terrain in the context
+of the nodes above it. Root → Land → Dirt and Root → Shore → Dirt are two paths
 with the same terrain.
 
-The solver's tiles are routes. A cell's domain is a bitset over routes,
+The solver's tiles are paths. A cell's domain is a bitset over paths,
 so propagation, windows, boundary rules and the heap are the flat kernel on a larger
 alphabet. A flat terrain set is a graph with a root and one leaf per terrain,
-where routes and terrains coincide.
+where paths and terrains coincide.
 
-`RouteRules.Expand` lifts the terrain rules to routes once per solver.
+`PathRules.Expand` lifts the terrain rules to paths once per solver.
 A direction that the graph never declares keeps the terrain adjacency table.
 In a direction that it does declare, the declarations alone define the allowed pairs:
-a route may neighbour the routes through every neighbour node declared by any
+a path may neighbour the paths through every neighbour node declared by any
 node on it. Declarations inherit down the graph, a leaf can add to what its ancestors
 grant, and the compiler adds each opposite-direction declaration. Explicit directional
 terrain restrictions still apply. To keep one variant narrower than a sibling,
 grant the extra neighbours on the sibling rather than on their shared parent.
 
-Observation takes one step down the graph. The cell's remaining routes share
+Observation takes one step down the graph. The cell's remaining paths share
 a prefix from the root. At the first position where they differ, each distinct
 child edge is weighted by its authored weight times the mean tile weight of the
-routes still using it. One edge is chosen and the routes through the others are
+paths still using it. One edge is chosen and the paths through the others are
 removed. If every weight is zero the choice is uniform. Tile weights are the terrain
 weights, or the per-cell biome weights when set.
 
 `Solve(initialSemanticNodes: ...)` takes one node ID per cell, or `-1` for the root,
-and starts the cell with the routes through that node. After success, `Layout` holds
+and starts the cell with the paths through that node. After success, `Layout` holds
 terrains, `SemanticNodes` holds each cell's leaf, and `GetSemanticPath(cell)` returns
 the path from the starting node to the leaf. Failed solves have empty paths.
 
-Compilation rejects graphs above 16,384 routes or 1,048,576 total node entries
-across routes. The expanded support table is limited to 64 MiB. Shared leaves
-multiply routes, so highly connected DAGs reach these limits quickly.
+Compilation rejects graphs above 16,384 paths or 1,048,576 total node entries
+across paths. The expanded support table is limited to 64 MiB. Shared leaves
+multiply paths, so highly connected DAGs reach these limits quickly.

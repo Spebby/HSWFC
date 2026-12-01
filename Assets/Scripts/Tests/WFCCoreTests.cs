@@ -130,7 +130,7 @@ namespace WFC.Tests {
                 }
 
                 for (int k = 0; k < 5; k++) {
-                    b.Restrict(rng.Next(n), (Direction)rng.Next(Dirs.Count), (ulong)rng.Next() & ((1UL << n) - 1),
+                    b.Restrict(rng.Next(n), (Direction)rng.Next(Dirs.COUNT), (ulong)rng.Next() & ((1UL << n) - 1),
                                rng.Next(2) == 0);
                 }
 
@@ -156,7 +156,7 @@ namespace WFC.Tests {
         [Test]
         public void DiagonalsAreIndependentOfCardinals() {
             WFCRules off = Terrain3(false);
-            for (int d = 1; d < Dirs.Count; d += 2) {
+            for (int d = 1; d < Dirs.COUNT; d += 2) {
                 for (int t = 0; t < 3; t++) {
                     int offset = (d * off.count + t) * off.wordsPerDomain;
                     Assert.AreEqual(off.FullMask, off.support[offset], "diagonal rules off = unconstrained");
@@ -164,7 +164,7 @@ namespace WFC.Tests {
             }
 
             WFCRules on = Terrain3(true);
-            for (int d = 0; d < Dirs.Count; d++) {
+            for (int d = 0; d < Dirs.COUNT; d++) {
                 int offset = d * on.count * on.wordsPerDomain;
                 Assert.AreEqual(3UL, on.support[offset] & 3UL); // water: itself + sand
                 Assert.AreEqual(0UL, on.support[offset] & 4UL); // never grass
@@ -183,7 +183,7 @@ namespace WFC.Tests {
             int n = rules.count;
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    for (int d = 0; d < Dirs.Count; d++) {
+                    for (int d = 0; d < Dirs.COUNT; d++) {
                         Direction dir = (Direction)d;
                         int       nx  = x + Dirs.Dx(dir), ny = y + Dirs.Dy(dir);
                         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
@@ -313,7 +313,7 @@ namespace WFC.Tests {
                         if (((targets >> t) & 1UL) == 0) continue;
 
                         int mask = 0;
-                        for (int d = 0; d < Dirs.Count; d++) {
+                        for (int d = 0; d < Dirs.COUNT; d++) {
                             Direction dir = (Direction)d;
                             int       nx  = x + Dirs.Dx(dir), ny = y + Dirs.Dy(dir);
                             if (nx >= 0 && ny >= 0 && nx < w && ny < h &&
@@ -464,7 +464,7 @@ namespace WFC.Tests {
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int t = lay[y * w + x];
-                    for (int d = 0; d < Dirs.Count; d++) {
+                    for (int d = 0; d < Dirs.COUNT; d++) {
                         Direction dir    = (Direction)d;
                         int       nx     = x + Dirs.Dx(dir), ny = y + Dirs.Dy(dir);
                         bool      inside = nx >= 0 && ny >= 0 && nx < w && ny < h;
@@ -483,7 +483,7 @@ namespace WFC.Tests {
 
                         ulong markers = rules.windowMarkers[k];
                         int   mask    = 0;
-                        for (int d = 0; d < Dirs.Count; d++) {
+                        for (int d = 0; d < Dirs.COUNT; d++) {
                             Direction dir = (Direction)d;
                             int       nx  = x + Dirs.Dx(dir), ny = y + Dirs.Dy(dir);
                             if (nx >= 0 && ny >= 0 && nx < w && ny < h &&

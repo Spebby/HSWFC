@@ -20,7 +20,7 @@ namespace WFC.Core {
     /// +y is north. A direction index d corresponds to mask bit (1 << d)
     /// </remarks>
     public static class Dirs {
-        public static readonly int Count = 8;
+        public const int COUNT = 8;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Direction Opposite(Direction d) => (Direction)(((int)d + 4) & 7);
@@ -45,6 +45,6 @@ namespace WFC.Core {
             };
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int PackWindowMasks(int mustMask, int mayMask) => (mustMask << Dirs.Count) | mayMask;
+        public static int PackWindowMasks(int mustMask, int mayMask) => (mustMask << Dirs.COUNT) | mayMask;
     }
 }

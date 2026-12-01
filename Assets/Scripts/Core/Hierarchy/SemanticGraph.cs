@@ -3,25 +3,25 @@ using System.Linq;
 
 
 namespace WFC.Core {
-    /// <summary>A rooted DAG whose node IDs match their indices in <see cref="Nodes"/>.</summary>
+    /// <summary>A rooted DAG whose node IDs match their indices in <see cref="nodes"/>.</summary>
     public class SemanticGraph {
-        public int RootId;
-        public readonly List<SemanticNode> Nodes = new();
-        public readonly List<SemanticAdjacency> Adjacencies = new();
+        public readonly int rootId;
+        public readonly List<SemanticNode> nodes = new();
+        public readonly List<SemanticAdjacency> adjacencies = new();
 
-        public SemanticGraph(int rootId) => RootId = rootId;
+        public SemanticGraph(int rootId) => this.rootId = rootId;
 
-        public bool IsLeaf(int nodeId) => Nodes[nodeId].children.Count == 0;
+        public bool IsLeaf(int nodeId) => nodes[nodeId].children.Count == 0;
 
-        /// <summary>Permits routes through <paramref name="neighborId"/> beside routes through <paramref name="sourceId"/> in all eight directions.</summary>
+        /// <summary>Permits paths through <paramref name="neighborId"/> beside paths through <paramref name="sourceId"/> in all eight directions.</summary>
         public void AllowNeighbors(int sourceId, int neighborId) {
-            for (int d = 0; d < Dirs.Count; d++)
-                Adjacencies.Add(new SemanticAdjacency(sourceId, (Direction)d, neighborId));
+            for (int d = 0; d < Dirs.COUNT; d++)
+                adjacencies.Add(new SemanticAdjacency(sourceId, (Direction)d, neighborId));
         }
 
         public HashSet<int> GetLeafIds(int nodeId) {
             HashSet<int> leaves = new();
-            foreach (int reachableId in GetReachableIds(nodeId).Where(reachableId => IsLeaf(reachableId))) {
+            foreach (int reachableId in GetReachableIds(nodeId).Where(IsLeaf)) {
                 leaves.Add(reachableId);
             }
 
@@ -29,14 +29,14 @@ namespace WFC.Core {
         }
 
         public bool HasValidReferences() {
-            if (Nodes == null || RootId < 0 || RootId >= Nodes.Count) return false;
-            return Nodes.All(node => !node.children.Any(edge => edge is not { childId: >= 0 } || edge.childId >= Nodes.Count));
+            if (nodes == null || rootId < 0 || rootId >= nodes.Count) return false;
+            return nodes.All(node => !node.children.Any(edge => edge is not { childId: >= 0 } || edge.childId >= nodes.Count));
         }
 
         public bool HasCycle() => !TryGetTopologicalOrder(out _);
 
         public bool AllNodesReachableFromRoot() =>
-            GetReachableIds(RootId).Count == Nodes.Count;
+            GetReachableIds(rootId).Count == nodes.Count;
 
         HashSet<int> GetReachableIds(int startNode) {
             HashSet<int> reachable = new() { startNode };
@@ -45,7 +45,7 @@ namespace WFC.Core {
 
             while (pending.Count > 0) {
                 foreach (SemanticEdge edge in
-                         Nodes[pending.Pop()].children.Where(edge => reachable.Add(edge.childId))) {
+                         nodes[pending.Pop()].children.Where(edge => reachable.Add(edge.childId))) {
                     pending.Push(edge.childId);
                 }
             }
@@ -55,11 +55,11 @@ namespace WFC.Core {
 
         // Kahn's algorithm emits parents before children. A cycle leaves some nodes unprocessed.
         internal bool TryGetTopologicalOrder(out int[] order) {
-            int nodeCount = Nodes.Count;
+            int nodeCount = nodes.Count;
             order = new int[nodeCount];
             int[] incoming = new int[nodeCount];
 
-            foreach (SemanticEdge edge in Nodes.SelectMany(node => node.children)) {
+            foreach (SemanticEdge edge in nodes.SelectMany(node => node.children)) {
                 incoming[edge.childId]++;
             }
 
@@ -70,7 +70,7 @@ namespace WFC.Core {
             }
 
             for (int read = 0; read < written; read++) {
-                foreach (SemanticEdge edge in Nodes[order[read]].children.Where(edge => --incoming[edge.childId] == 0)) {
+                foreach (SemanticEdge edge in nodes[order[read]].children.Where(edge => --incoming[edge.childId] == 0)) {
                     order[written++] = edge.childId;
                 }
             }

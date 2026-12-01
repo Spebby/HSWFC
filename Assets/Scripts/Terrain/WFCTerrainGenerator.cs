@@ -137,9 +137,9 @@ namespace WFC.Terrain {
 
             float[] cw = null;
             if (regionalBias > 0f && ct.semanticGraph.HasBiome) {
-                float[] baseWeights = new float[ct.semanticGraph.RouteCount];
+                float[] baseWeights = new float[ct.semanticGraph.PathCount];
                 Array.Fill(baseWeights, 1f);
-                cw = BiomeWeights.Build(width, height, s ^ BIOME_SALT, baseWeights, ct.semanticGraph.RouteBiomeCenters, regionalBias, biomeScale);
+                cw = BiomeWeights.Build(width, height, s ^ BIOME_SALT, baseWeights, ct.semanticGraph.pathBiomeCenters, regionalBias, biomeScale);
             }
 
             WFCStatus status = _solver.Solve(s, default, cw, maxAttempts, enforceVisualConstraints, initialSemanticNodes);
@@ -210,8 +210,8 @@ namespace WFC.Terrain {
                 }
             }
 
-            if (node == ct.semanticGraph.RootId) return new Color(0.36f, 0.39f, 0.43f);
-            int terrain = ct.semanticGraph.LeafTerrainIds[node];
+            if (node == ct.semanticGraph.rootId) return new Color(0.36f, 0.39f, 0.43f);
+            int terrain = ct.semanticGraph.leafTerrainIds[node];
             return terrain >= 0
                 ? ct.defs[terrain].debugColor
                 : Color.HSVToRGB(Mathf.Repeat(node * 0.618034f, 1f), 0.68f, 0.84f);
@@ -287,7 +287,7 @@ namespace WFC.Terrain {
             return nodes;
 
             void SetStartingNode(Vector2Int cell, int nodeId) {
-                if (nodeId < 0 || nodeId >= graph.NodeCount)
+                if (nodeId < 0 || nodeId >= graph.nodeCount)
                     throw new InvalidOperationException($"Semantic cell {cell} refers to unknown node {nodeId}.");
 
                 int index = cell.y * width + cell.x;

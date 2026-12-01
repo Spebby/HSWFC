@@ -3,17 +3,17 @@ using WFC.Core;
 
 namespace WFC.Tests {
     public class WFCSemanticTests {
-        // Root -> Land | Shore, both -> Dirt. One terrain, two routes.
+        // Root -> Land | Shore, both -> Dirt. One terrain, two paths.
         static SemanticGraph SharedLeafGraph(float landWeight = 1f, float shoreWeight = 1f) {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes.Add(new SemanticNode(2));
-            graph.Nodes.Add(new SemanticNode(3, 0));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, landWeight));
-            graph.Nodes[0].children.Add(new SemanticEdge(2, shoreWeight));
-            graph.Nodes[1].children.Add(new SemanticEdge(3, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(3, 1f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes.Add(new SemanticNode(2));
+            graph.nodes.Add(new SemanticNode(3, 0));
+            graph.nodes[0].children.Add(new SemanticEdge(1, landWeight));
+            graph.nodes[0].children.Add(new SemanticEdge(2, shoreWeight));
+            graph.nodes[1].children.Add(new SemanticEdge(3, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(3, 1f));
             return graph;
         }
 
@@ -29,10 +29,10 @@ namespace WFC.Tests {
         }
 
         [Test]
-        public void SemanticAdjacencyDistinguishesSharedLeafRoutesAndSolveCanRecover() {
+        public void SemanticAdjacencyDistinguishesSharedLeafPathsAndSolveCanRecover() {
             SemanticGraph graph = SharedLeafGraph();
-            graph.Adjacencies.Add(new SemanticAdjacency(1, Direction.E, 1));
-            graph.Adjacencies.Add(new SemanticAdjacency(2, Direction.E, 2));
+            graph.adjacencies.Add(new SemanticAdjacency(1, Direction.E, 1));
+            graph.adjacencies.Add(new SemanticAdjacency(2, Direction.E, 2));
             CompiledSemanticGraph compiled = SemanticGraphCompiler.Compile(graph, 1);
             using WFCSolver solver = new(new WFCRulesBuilder(1).Build(), 2, 1, semanticGraph: compiled);
 
@@ -50,7 +50,7 @@ namespace WFC.Tests {
             CollectionAssert.AreEqual(new[] { 2, 3 }, solver.GetSemanticPath(1));
             CollectionAssert.AreEqual(new[] { 0, 0 }, solver.Layout);
 
-            // Starting at the shared leaf leaves either ancestor route available for adjacency.
+            // Starting at the shared leaf leaves either ancestor path available for adjacency.
             foreach (int neighborNode in new[] { 1, 2 }) {
                 Assert.AreEqual(WFCStatus.Success, solver.Solve(7, initialSemanticNodes: new[] { 3, neighborNode }));
                 CollectionAssert.AreEqual(new[] { 3 }, solver.GetSemanticPath(0));
@@ -60,18 +60,18 @@ namespace WFC.Tests {
 
         static CompiledSemanticGraph PartialRefinementGraph() {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes.Add(new SemanticNode(2));
-            graph.Nodes.Add(new SemanticNode(3, 0));
-            graph.Nodes.Add(new SemanticNode(4, 1));
-            graph.Nodes.Add(new SemanticNode(5, 2));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 1f));
-            graph.Nodes[0].children.Add(new SemanticEdge(2, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(3, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(5, 10f));
-            graph.Adjacencies.Add(new SemanticAdjacency(1, Direction.E, 4));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes.Add(new SemanticNode(2));
+            graph.nodes.Add(new SemanticNode(3, 0));
+            graph.nodes.Add(new SemanticNode(4, 1));
+            graph.nodes.Add(new SemanticNode(5, 2));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 1f));
+            graph.nodes[0].children.Add(new SemanticEdge(2, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(3, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(5, 10f));
+            graph.adjacencies.Add(new SemanticAdjacency(1, Direction.E, 4));
             return SemanticGraphCompiler.Compile(graph, 3);
         }
 
@@ -123,11 +123,11 @@ namespace WFC.Tests {
         [Test]
         public void SemanticTileIdsBeyondTheFirstDomainWordArePreserved() {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1, 0));
-            graph.Nodes.Add(new SemanticNode(2, 64));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 0f));
-            graph.Nodes[0].children.Add(new SemanticEdge(2, 1f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1, 0));
+            graph.nodes.Add(new SemanticNode(2, 64));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 0f));
+            graph.nodes[0].children.Add(new SemanticEdge(2, 1f));
             CompiledSemanticGraph compiled = SemanticGraphCompiler.Compile(graph, 65);
             using WFCSolver solver = new(new WFCRulesBuilder(65).Build(), 1, 1, semanticGraph: compiled);
 
@@ -137,15 +137,15 @@ namespace WFC.Tests {
         }
 
         [Test]
-        public void RoutesBeyondTheFirstDomainWordSolve() {
-            // 70 leaves under one meta-tile: 70 routes, two domain words.
+        public void PathsBeyondTheFirstDomainWordSolve() {
+            // 70 leaves under one meta-tile: 70 paths, two domain words.
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 1f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 1f));
             for (int t = 0; t < 70; t++) {
-                graph.Nodes.Add(new SemanticNode(t + 2, t));
-                graph.Nodes[1].children.Add(new SemanticEdge(t + 2, t == 69 ? 1f : 0f));
+                graph.nodes.Add(new SemanticNode(t + 2, t));
+                graph.nodes[1].children.Add(new SemanticEdge(t + 2, t == 69 ? 1f : 0f));
             }
 
             CompiledSemanticGraph compiled = SemanticGraphCompiler.Compile(graph, 70);
@@ -161,21 +161,21 @@ namespace WFC.Tests {
         // different weights, so they share leaves and differ only in weights and in what may neighbour them.
         static SemanticGraph ForestGraph() {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes.Add(new SemanticNode(2));
-            graph.Nodes.Add(new SemanticNode(3));
-            graph.Nodes.Add(new SemanticNode(4, 0));
-            graph.Nodes.Add(new SemanticNode(5, 1));
-            graph.Nodes.Add(new SemanticNode(6, 2));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 1f));
-            graph.Nodes[0].children.Add(new SemanticEdge(6, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(2, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(3, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(5, 1f));
-            graph.Nodes[3].children.Add(new SemanticEdge(4, 0.1f));
-            graph.Nodes[3].children.Add(new SemanticEdge(5, 1f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes.Add(new SemanticNode(2));
+            graph.nodes.Add(new SemanticNode(3));
+            graph.nodes.Add(new SemanticNode(4, 0));
+            graph.nodes.Add(new SemanticNode(5, 1));
+            graph.nodes.Add(new SemanticNode(6, 2));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 1f));
+            graph.nodes[0].children.Add(new SemanticEdge(6, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(2, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(3, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(5, 1f));
+            graph.nodes[3].children.Add(new SemanticEdge(4, 0.1f));
+            graph.nodes[3].children.Add(new SemanticEdge(5, 1f));
 
             // Sparse forest may border forest and water. Deep forest only borders forest. The extra grant sits on
             // Sparse rather than on Forest, which Deep would inherit.
@@ -253,9 +253,9 @@ namespace WFC.Tests {
         [Test]
         public void ALeafAddsItsOwnGrantsToWhatItInheritsFromItsAncestors() {
             SemanticGraph graph = ForestGraph();
-            graph.Adjacencies.Clear();
-            graph.Adjacencies.Add(new SemanticAdjacency(1, Direction.E, 1)); // forest beside forest
-            graph.Adjacencies.Add(new SemanticAdjacency(5, Direction.E, 6)); // trees beside water, on top of that
+            graph.adjacencies.Clear();
+            graph.adjacencies.Add(new SemanticAdjacency(1, Direction.E, 1)); // forest beside forest
+            graph.adjacencies.Add(new SemanticAdjacency(5, Direction.E, 6)); // trees beside water, on top of that
             using WFCSolver solver = ForestSolver(graph, 2, 1);
 
             Assert.AreEqual(WFCStatus.Success, solver.Solve(7, initialSemanticNodes: new[] { 5, 6 }));
@@ -268,28 +268,28 @@ namespace WFC.Tests {
         // Terrains: Grass 0, Dirt 1, Water 2. This is the demo scene's graph and terrain rules.
         static CompiledSemanticGraph DemoGraph() {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes.Add(new SemanticNode(2));
-            graph.Nodes.Add(new SemanticNode(3, 0));
-            graph.Nodes.Add(new SemanticNode(4, 1));
-            graph.Nodes.Add(new SemanticNode(5, 2));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 1f));
-            graph.Nodes[0].children.Add(new SemanticEdge(2, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(3, 4f));
-            graph.Nodes[1].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(5, 4f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes.Add(new SemanticNode(2));
+            graph.nodes.Add(new SemanticNode(3, 0));
+            graph.nodes.Add(new SemanticNode(4, 1));
+            graph.nodes.Add(new SemanticNode(5, 2));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 1f));
+            graph.nodes[0].children.Add(new SemanticEdge(2, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(3, 4f));
+            graph.nodes[1].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(5, 4f));
 
             // Authored for North and East only. The compiler adds South and West.
             foreach (Direction direction in new[] { Direction.N, Direction.E }) {
-                graph.Adjacencies.Add(new SemanticAdjacency(1, direction, 1));
-                graph.Adjacencies.Add(new SemanticAdjacency(2, direction, 2));
-                graph.Adjacencies.Add(new SemanticAdjacency(4, direction, 4));
-                graph.Adjacencies.Add(new SemanticAdjacency(3, direction, 4));
-                graph.Adjacencies.Add(new SemanticAdjacency(4, direction, 3));
-                graph.Adjacencies.Add(new SemanticAdjacency(5, direction, 4));
-                graph.Adjacencies.Add(new SemanticAdjacency(4, direction, 5));
+                graph.adjacencies.Add(new SemanticAdjacency(1, direction, 1));
+                graph.adjacencies.Add(new SemanticAdjacency(2, direction, 2));
+                graph.adjacencies.Add(new SemanticAdjacency(4, direction, 4));
+                graph.adjacencies.Add(new SemanticAdjacency(3, direction, 4));
+                graph.adjacencies.Add(new SemanticAdjacency(4, direction, 3));
+                graph.adjacencies.Add(new SemanticAdjacency(5, direction, 4));
+                graph.adjacencies.Add(new SemanticAdjacency(4, direction, 5));
             }
 
             return SemanticGraphCompiler.Compile(graph, 3);
@@ -340,18 +340,18 @@ namespace WFC.Tests {
         // Root -> Land | Shore. Land -> Grass | Dirt. Shore -> Dirt | Water. Terrains: Grass 0, Dirt 1, Water 2.
         static SemanticGraph LandShoreGraph() {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes.Add(new SemanticNode(2));
-            graph.Nodes.Add(new SemanticNode(3, 0));
-            graph.Nodes.Add(new SemanticNode(4, 1));
-            graph.Nodes.Add(new SemanticNode(5, 2));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 1f));
-            graph.Nodes[0].children.Add(new SemanticEdge(2, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(3, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(5, 1f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes.Add(new SemanticNode(2));
+            graph.nodes.Add(new SemanticNode(3, 0));
+            graph.nodes.Add(new SemanticNode(4, 1));
+            graph.nodes.Add(new SemanticNode(5, 2));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 1f));
+            graph.nodes[0].children.Add(new SemanticEdge(2, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(3, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(5, 1f));
             return graph;
         }
 
@@ -363,18 +363,18 @@ namespace WFC.Tests {
         }
 
         [Test]
-        public void RouteBiomeCentersTakeTheDeepestNodeThatStatesOne() {
+        public void PathBiomeCentersTakeTheDeepestNodeThatStatesOne() {
             SemanticGraph graph = LandShoreGraph();
-            graph.Nodes[1].biomeCenter = 0.8f; // Land
-            graph.Nodes[4].biomeCenter = 0.1f; // Dirt, shared by both parents
+            graph.nodes[1].biomeCenter = 0.8f; // Land
+            graph.nodes[4].biomeCenter = 0.1f; // Dirt, shared by both parents
             CompiledSemanticGraph compiled = SemanticGraphCompiler.Compile(graph, 3);
 
             Assert.IsTrue(compiled.HasBiome);
-            // Routes in order: Land-Grass, Land-Dirt, Shore-Dirt, Shore-Water.
-            Assert.AreEqual(0.8f, compiled.RouteBiomeCenters[0]);
-            Assert.AreEqual(0.1f, compiled.RouteBiomeCenters[1]);
-            Assert.AreEqual(0.1f, compiled.RouteBiomeCenters[2]);
-            Assert.IsTrue(float.IsNaN(compiled.RouteBiomeCenters[3]));
+            // Paths in order: Land-Grass, Land-Dirt, Shore-Dirt, Shore-Water.
+            Assert.AreEqual(0.8f, compiled.pathBiomeCenters[0]);
+            Assert.AreEqual(0.1f, compiled.pathBiomeCenters[1]);
+            Assert.AreEqual(0.1f, compiled.pathBiomeCenters[2]);
+            Assert.IsTrue(float.IsNaN(compiled.pathBiomeCenters[3]));
             Assert.IsTrue(!SemanticGraphCompiler.Compile(LandShoreGraph(), 3).HasBiome);
         }
 
@@ -388,12 +388,12 @@ namespace WFC.Tests {
         }
 
         [Test]
-        public void PerRouteWeightsBiasChoicesAtEveryLevelOfTheGraph() {
+        public void PerPathWeightsBiasChoicesAtEveryLevelOfTheGraph() {
             CompiledSemanticGraph compiled = SemanticGraphCompiler.Compile(LandShoreGraph(), 3);
             using WFCSolver solver = new(AnyAdjacency(3), 20, 20, hasPerCellWeights: true, semanticGraph: compiled);
             Assert.AreEqual(4, solver.TileCount);
 
-            // Favour the Land routes (0 and 1) over the Shore routes (2 and 3) in every cell.
+            // Favour the Land paths (0 and 1) over the Shore paths (2 and 3) in every cell.
             float[] weights = new float[400 * 4];
             for (int cell = 0; cell < 400; cell++) {
                 weights[cell * 4 + 0] = weights[cell * 4 + 1] = 1f;
@@ -412,24 +412,24 @@ namespace WFC.Tests {
         [Test]
         public void RetryDiscardsPathsFromAContradictoryBranch() {
             SemanticGraph graph = new(0);
-            graph.Nodes.Add(new SemanticNode(0));
-            graph.Nodes.Add(new SemanticNode(1));
-            graph.Nodes.Add(new SemanticNode(2));
-            graph.Nodes.Add(new SemanticNode(3, 0));
-            graph.Nodes.Add(new SemanticNode(4, 0));
-            graph.Nodes.Add(new SemanticNode(5, 0));
-            graph.Nodes[0].children.Add(new SemanticEdge(1, 1f));
-            graph.Nodes[0].children.Add(new SemanticEdge(2, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(3, 1f));
-            graph.Nodes[1].children.Add(new SemanticEdge(4, 1f));
-            graph.Nodes[2].children.Add(new SemanticEdge(5, 1f));
+            graph.nodes.Add(new SemanticNode(0));
+            graph.nodes.Add(new SemanticNode(1));
+            graph.nodes.Add(new SemanticNode(2));
+            graph.nodes.Add(new SemanticNode(3, 0));
+            graph.nodes.Add(new SemanticNode(4, 0));
+            graph.nodes.Add(new SemanticNode(5, 0));
+            graph.nodes[0].children.Add(new SemanticEdge(1, 1f));
+            graph.nodes[0].children.Add(new SemanticEdge(2, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(3, 1f));
+            graph.nodes[1].children.Add(new SemanticEdge(4, 1f));
+            graph.nodes[2].children.Add(new SemanticEdge(5, 1f));
 
             // The alternating branch requires opposite colors across a triangle.
             // Initial propagation can support both colors locally. Committing a color exposes the contradiction.
             foreach (Direction direction in new[] { Direction.E, Direction.N, Direction.NE }) {
-                graph.Adjacencies.Add(new SemanticAdjacency(3, direction, 4));
-                graph.Adjacencies.Add(new SemanticAdjacency(4, direction, 3));
-                graph.Adjacencies.Add(new SemanticAdjacency(2, direction, 2));
+                graph.adjacencies.Add(new SemanticAdjacency(3, direction, 4));
+                graph.adjacencies.Add(new SemanticAdjacency(4, direction, 3));
+                graph.adjacencies.Add(new SemanticAdjacency(2, direction, 2));
             }
 
             CompiledSemanticGraph compiled = SemanticGraphCompiler.Compile(graph, 1);

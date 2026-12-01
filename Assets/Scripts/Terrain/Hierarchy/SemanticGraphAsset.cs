@@ -80,11 +80,11 @@ namespace WFC.Terrain {
                     if (child == null) throw new InvalidOperationException($"Semantic node {nodeId} has a missing child entry.");
                     node.children.Add(new SemanticEdge(child.nodeId, child.weight));
                 }
-                graph.Nodes.Add(node);
+                graph.nodes.Add(node);
             }
 
             foreach (Adjacency adjacency in adjacencies) {
-                graph.Adjacencies.Add(new SemanticAdjacency(adjacency.sourceId, adjacency.direction, adjacency.neighborId));
+                graph.adjacencies.Add(new SemanticAdjacency(adjacency.sourceId, adjacency.direction, adjacency.neighborId));
             }
 
             return SemanticGraphCompiler.Compile(graph, terrains.Count);

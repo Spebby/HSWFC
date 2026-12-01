@@ -35,7 +35,7 @@ namespace WFC.Terrain.Editor {
 
         public sealed class Report {
             public readonly List<Issue> issues = new();
-            public int routeCount = -1;
+            public int pathCount = -1;
         }
 
         public struct Rule {
@@ -206,7 +206,7 @@ namespace WFC.Terrain.Editor {
         #endregion
 
         #region Validation
-        /// <summary>Checks the graph the way the compiler will, with readable messages and the number of routes it produces.</summary>
+        /// <summary>Checks the graph the way the compiler will, with readable messages and the number of paths it produces.</summary>
         public static Report Validate(SemanticGraphAsset g) {
             Report report = new();
             if (g.nodes.Count == 0) {
@@ -287,11 +287,11 @@ namespace WFC.Terrain.Editor {
                     node.children.Add(new SemanticEdge(child.nodeId, child.weight));
                 }
 
-                graph.Nodes.Add(node);
+                graph.nodes.Add(node);
             }
 
             foreach (SemanticGraphAsset.Adjacency rule in g.adjacencies)
-                graph.Adjacencies.Add(new SemanticAdjacency(rule.sourceId, rule.direction, rule.neighborId));
+                graph.adjacencies.Add(new SemanticAdjacency(rule.sourceId, rule.direction, rule.neighborId));
 
             if (graph.HasCycle()) {
                 report.issues.Add(new Issue(true, "The graph contains a cycle."));
@@ -307,9 +307,9 @@ namespace WFC.Terrain.Editor {
             }
 
             try {
-                report.routeCount = SemanticGraphCompiler.Compile(graph, Math.Max(1, terrainIds.Count)).RouteCount;
-                if (report.routeCount > 1024) {
-                    report.issues.Add(new Issue(false, $"{report.routeCount} routes is large. Shared leaves multiply routes, and solving cost grows with them."));
+                report.pathCount = SemanticGraphCompiler.Compile(graph, Math.Max(1, terrainIds.Count)).PathCount;
+                if (report.pathCount > 1024) {
+                    report.issues.Add(new Issue(false, $"{report.pathCount} paths is large. Shared leaves multiply paths, and solving cost grows with them."));
                 }
             } catch (ArgumentException e) {
                 report.issues.Add(new Issue(true, e.Message));
@@ -385,8 +385,8 @@ namespace WFC.Terrain.Editor {
         #region Report
         void DrawReport(SemanticGraphAsset g) {
             string summary = $"{g.nodes.Count} nodes";
-            if (_report.routeCount >= 0) {
-                summary += $", {_report.routeCount} routes";
+            if (_report.pathCount >= 0) {
+                summary += $", {_report.pathCount} paths";
             }
 
             EditorGUILayout.LabelField(summary, EditorStyles.boldLabel);
@@ -687,7 +687,7 @@ namespace WFC.Terrain.Editor {
         void DrawAdjacency(SemanticGraphAsset g) {
             EditorGUILayout.LabelField("Adjacency", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Routes through a node may sit beside routes through its listed neighbours, in the chosen directions. " +
+                "Paths through a node may sit beside paths through its listed neighbours, in the chosen directions. " +
                 "Each rule also grants the opposite direction the other way round. Rules on a group apply to everything below it. " +
                 "Once any rule covers a direction, the terrain adjacency table is ignored in that direction.",
                 MessageType.None);
