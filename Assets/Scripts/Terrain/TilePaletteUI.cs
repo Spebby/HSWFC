@@ -34,6 +34,7 @@ public class TilePaletteUI : MonoBehaviour
         if (!generator || !generator.terrainSet)
             return;
 
+        // build palette from available terrains
         foreach (TerrainDef terrain in generator.terrainSet.terrains)
         {
             if (!terrain)
@@ -54,6 +55,7 @@ public class TilePaletteUI : MonoBehaviour
 
             label.text = terrain.name.Replace("Terrain_", "");
 
+            // use terrain sprite or fallback color
             if (terrain.baseVariants != null &&
                 terrain.baseVariants.Length > 0 &&
                 terrain.baseVariants[0] != null)
