@@ -4,10 +4,7 @@
     "references": [
         "Core",
         "Burst",
-        "Unity.Mathematics",
-        "Unity.TextMeshPro",
-        "Unity.ugui",
-        "Unity.InputSystem"
+        "Unity.Mathematics"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

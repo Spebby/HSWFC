@@ -5,7 +5,7 @@ using UnityEngine.Tilemaps;
 
 // AI generated
 namespace WFC.Terrain {
-    public sealed class TilemapTerrainRenderer : ITerrainRenderer, ITerrainSpriteSink {
+     sealed class TilemapTerrainRenderer : ITerrainRenderer, ITerrainSpriteSink {
         readonly Dictionary<Sprite, Tile> _tiles = new();
         readonly Dictionary<(int order, int layer), Tilemap> _maps = new();
 

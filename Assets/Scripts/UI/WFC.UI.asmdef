@@ -1,0 +1,19 @@
+{
+    "name": "UI",
+    "rootNamespace": "WFC",
+    "references": [
+        "Terrain",
+        "Unity.Mathematics",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
