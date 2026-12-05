@@ -4,20 +4,20 @@ using WFC.Core;
 namespace WFC.Terrain {
     /// <summary>
     /// A semantic graph compiled for generation: the solver's rules and hierarchy, plus the lookup tables used to
-    /// place sprites once a layout is solved. Terrain IDs are indices into <see cref="defs"/>.
+    /// place sprites once a layout is solved. Terrain IDs are indices into <see cref="Defs"/>.
     /// </summary>
     public class CompiledTerrain {
-        public int count;
-        public TerrainDef[] defs;
+        public int Count;
+        public TerrainDef[] Defs;
 
         // Terrain-level rules: the overlay windows. Adjacency comes from the graph.
-        public WFCRules rules;
-        public CompiledSemanticGraph semanticGraph;
+        public WFCRules Rules;
+        public CompiledSemanticGraph SemanticGraph;
 
         // Render data.
-        public Sprite[][] baseVariants;
-        public int[] overlayRank;          // Draw order: lower priority first.
-        public ulong[] overlayTargets;     // [tile * wordsPerDomain] -> tiles it can overlay.
-        public Sprite[][][] overlayByMask; // [overlay tile][raw 8-bit mask] -> sprites.
+        public Sprite[][] BaseVariants;
+        public int[] OverlayRank;          // Draw order: lower priority first.
+        public ulong[] OverlayTargets;     // [tile * wordsPerDomain] -> tiles it can overlay.
+        public Sprite[][][] OverlayByMask; // [overlay tile][raw 8-bit mask] -> sprites.
     }
 }

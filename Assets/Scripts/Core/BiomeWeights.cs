@@ -6,7 +6,7 @@ namespace WFC.Core {
     /// <summary>
     /// Optional regional weighting. Each tile prefers the part of the noise range around its "biomeCenter".
     /// Produces per-cell weight array that <see cref="WFCSolver.Solve"/> accepts. With a semantic graph the tiles are
-    /// paths, and <see cref="CompiledSemanticGraph.pathBiomeCenters"/> supplies their centers.
+    /// paths, and <see cref="CompiledSemanticGraph.PathBiomeCenters"/> supplies their centers.
     /// </summary>
     public static class BiomeWeights {
         /// <param name="weight">Base weight per tile.</param>

@@ -18,15 +18,15 @@ namespace WFC.Terrain {
             _ctx = ctx;
 
             var gridObject = new GameObject("Terrain Grid");
-            gridObject.transform.SetParent(ctx.root, false);
+            gridObject.transform.SetParent(ctx.Root, false);
             gridObject.transform.localPosition = new Vector3(
-                -ctx.cellSize * 0.5f,
-                -ctx.cellSize * 0.5f,
+                -ctx.CellSize * 0.5f,
+                -ctx.CellSize * 0.5f,
                 0f
             );
 
             Grid grid = gridObject.AddComponent<Grid>();
-            grid.cellSize = new Vector3(ctx.cellSize, ctx.cellSize, 1f);
+            grid.cellSize = new Vector3(ctx.CellSize, ctx.CellSize, 1f);
             _gridRoot = gridObject.transform;
 
             TerrainRenderTraversal.Render(ctx, this);
@@ -52,7 +52,7 @@ namespace WFC.Terrain {
 
             map.SetTile(cell, GetWhiteTile());
             map.SetColor(cell, color);
-            map.SetTransformMatrix(cell, Matrix4x4.Scale(Vector3.one * _ctx.cellSize));
+            map.SetTransformMatrix(cell, Matrix4x4.Scale(Vector3.one * _ctx.CellSize));
         }
 
         Tilemap GetMap(int order, int layer) {
@@ -111,14 +111,14 @@ namespace WFC.Terrain {
             Vector2 pivot = sprite.pivot / ppu;
 
             Vector3 offset = new(
-                (pivot.x - size.x * 0.5f) * (_ctx.cellSize / size.x),
-                (pivot.y - size.y * 0.5f) * (_ctx.cellSize / size.y),
+                (pivot.x - size.x * 0.5f) * (_ctx.CellSize / size.x),
+                (pivot.y - size.y * 0.5f) * (_ctx.CellSize / size.y),
                 0f
             );
 
             Vector3 scale = new(
-                _ctx.cellSize / size.x,
-                _ctx.cellSize / size.y,
+                _ctx.CellSize / size.x,
+                _ctx.CellSize / size.y,
                 1f
             );
 

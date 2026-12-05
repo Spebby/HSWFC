@@ -1,38 +1,47 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-
 namespace WFC.Terrain {
+    /// <summary>
+    /// Designer-painted starting constraints: cell -> semantic node. A leaf pins the cell to that terrain;
+    /// a meta-tile restricts it to that node's subtree. Painting the graph's root clears the constraint.
+    /// </summary>
     public sealed class PaintedTerrain {
-        TerrainGrid grid;
-        TerrainSet terrainSet;
-        readonly Dictionary<Vector2Int, TerrainDef> paintedTiles = new();
+        TerrainGrid _grid;
+        SemanticGraphAsset _graph;
+        readonly Dictionary<Vector2Int, int> _paintedNodes = new();
 
-		internal PaintedTerrain() { }
-        internal void Bind(TerrainGrid grid, TerrainSet terrainSet) {
-            this.grid = grid;
-            this.terrainSet = terrainSet;
+        internal PaintedTerrain() { }
+
+        // Called by the generator each time it (re)builds the grid.
+        internal void Bind(TerrainGrid grid, SemanticGraphAsset graph) {
+            this._grid  = grid;
+            this._graph = graph;
         }
 
-		public bool PaintTile(int x, int y, TerrainDef terrain) {
-			// TODO: do actual checks to ensure painted attempt is valid
+        public bool PaintNode(int x, int y, int nodeId) {
+            // TODO: need to do some constraint checking here to make sure an invalid configuration is not painted
 
-			if (grid == null || !grid.Contains(x, y)) return false;
-			if (!terrain || !terrainSet || !terrainSet.terrains.Contains(terrain)) return false;
-			paintedTiles[new Vector2Int(x, y)] = terrain;
-			return true;
-		}
+            if (_grid == null || !_grid.Contains(x, y)) return false;
+            if (!SemanticTile.IsValidNode(_graph, nodeId)) return false;
+
+            var cell = new Vector2Int(x, y);
+            if (nodeId == _graph.rootId) _paintedNodes.Remove(cell); // root == unconstrained
+            else _paintedNodes[cell] = nodeId;
+
+            return true;
+        }
 
         public void EraseTile(int x, int y) {
-            paintedTiles.Remove(new Vector2Int(x, y));
+            _paintedNodes.Remove(new Vector2Int(x, y));
         }
 
         public void ClearPainting() {
-            paintedTiles.Clear();
+            _paintedNodes.Clear();
         }
 
-        public int Count => paintedTiles.Count;
+        public int Count => _paintedNodes.Count;
 
-        public IEnumerable<KeyValuePair<Vector2Int, TerrainDef>> Tiles => paintedTiles;
+        public IEnumerable<KeyValuePair<Vector2Int, int>> Nodes => _paintedNodes;
     }
 }

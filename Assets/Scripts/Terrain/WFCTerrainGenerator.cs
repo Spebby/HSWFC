@@ -23,7 +23,7 @@ namespace WFC.Terrain {
             [Min(0)] public int nodeId;
         }
 
-        public enum View {
+        public enum ViewMode {
             Final,
             Logic,
             Regions
@@ -31,10 +31,6 @@ namespace WFC.Terrain {
 
         [Header("Data")] public SemanticGraphAsset terrainGraph;
         public float cellSize = 1f;
-        [Tooltip("Optional initial meta-tiles or leaves, using node indices from the graph.")]
-        public List<SemanticPlacement> semanticPlacements = new();
-        [Tooltip("Optional rectangular starting zones, using node indices from the graph.")]
-        public List<SemanticRegion> semanticRegions = new();
 
         [Header("Generation")] public int seed = 7;
         public int width = 64, height = 64;
@@ -55,17 +51,18 @@ namespace WFC.Terrain {
         public TerrainRenderStrategy renderStrategy = TerrainRenderStrategy.ChunkMesh;
         [Tooltip("Chunk size, if set to -1, it will be a quarter of map size."), Min(-1)] public int meshChunkSize = -1;
 
-        [Header("Display")] public View view = View.Final;
+        [Header("Display")]
+        public ViewMode View { get; private set; } = ViewMode.Final;
         public bool overlays = true;
         public bool autoFrameCamera = true;
         public bool regenerateOnValidate = true;
 
         /// <summary>Tile index per cell (y * width + x) of the last successful generation, otherwise null.</summary>
-        public int[] Layout { get; private set; }
+        public int[] Layout => Grid?.Layout;
 
         public WFCStatus LastStatus { get; private set; }
 
-        internal CompiledTerrain ct;
+        internal CompiledTerrain Ct;
         WFCSolver _solver;
         ITerrainRenderer _renderer;
         Transform _root;
@@ -75,7 +72,12 @@ namespace WFC.Terrain {
         int[][] _semanticPaths;
         readonly SortedSet<int> _visibleSemanticNodes = new();
         int _layoutWidth, _layoutHeight;
-        internal float[] regionNoise; // saved for visualisation purposes. Not actually used by anything.
+        internal float[] RegionNoise; // saved for visualisation purposes. Not actually used by anything.
+
+        public TerrainGrid Grid { get; private set; }
+        public PaintedTerrain Painted { get; } = new();
+        public event Action Generated;
+        public bool LastGenerationSucceeded { get; private set; }
 
         void Start() {
             Generate();
@@ -110,76 +112,71 @@ namespace WFC.Terrain {
         [ContextMenu("Generate")]
         public void Generate() {
             const ulong BIOME_SALT = 0xB5297A4D3F84D5B5UL;
+            LastGenerationSucceeded = false;
             if (!terrainGraph) {
                 Debug.LogWarning($"{nameof(WFCTerrainGenerator)}: assign a Semantic Graph");
                 return;
             }
 
-            width  = Mathf.Max(1, width);
-            height = Mathf.Max(1, height);
+            width    = Mathf.Max(1, width);
+            height   = Mathf.Max(1, height);
+            cellSize = Mathf.Max(0.001f, cellSize);
+
             int[] initialSemanticNodes;
             try {
                 CompiledTerrain compiled = TerrainCompiler.Compile(terrainGraph);
-                initialSemanticNodes = BuildInitialSemanticNodes(compiled.semanticGraph);
-                WFCSolver solver = new(compiled.rules, width, height, regionalBias > 0f, useBurst ? new BurstWFCExecutor() : new ManagedIWFCExecutor(), compiled.semanticGraph);
+                initialSemanticNodes = BuildInitialSemanticNodes(compiled.SemanticGraph);
+                WFCSolver solver = new(compiled.Rules, width, height, regionalBias > 0f, useBurst ? new BurstWFCExecutor() : new ManagedIWFCExecutor(), compiled.SemanticGraph);
 
                 _solver?.Dispose();
                 _solver = solver;
-                ct = compiled;
+                Ct      = compiled;
             } catch (Exception e) {
                 Debug.LogError($"{nameof(WFCTerrainGenerator)}: {e.Message}", this);
                 return;
             }
 
             ulong s = (uint)seed;
-            regionNoise = BiomeWeights.Noise(width, height, Mathf.Max(0.5f, biomeScale), s ^ BIOME_SALT);
-            // ^ save for visualiser. Not actually used for anything otherwise.
+            RegionNoise = BiomeWeights.Noise(width, height, Mathf.Max(0.5f, biomeScale), s ^ BIOME_SALT);
 
             float[] cw = null;
-            if (regionalBias > 0f && ct.semanticGraph.HasBiome) {
-                float[] baseWeights = new float[ct.semanticGraph.PathCount];
+            if (regionalBias > 0f && Ct.SemanticGraph.HasBiome) {
+                float[] baseWeights = new float[Ct.SemanticGraph.PathCount];
                 Array.Fill(baseWeights, 1f);
-                cw = BiomeWeights.Build(width, height, s ^ BIOME_SALT, baseWeights, ct.semanticGraph.pathBiomeCenters, regionalBias, biomeScale);
+                cw = BiomeWeights.Build(width, height, s ^ BIOME_SALT, baseWeights, Ct.SemanticGraph.PathBiomeCenters, regionalBias, biomeScale);
             }
 
             WFCStatus status = _solver.Solve(s, default, cw, maxAttempts, enforceVisualConstraints, initialSemanticNodes);
-            if (status != WFCStatus.Success && enforceVisualConstraints && ct.rules.windowCount > 0) {
+            if (status != WFCStatus.Success && enforceVisualConstraints && Ct.Rules.windowCount > 0) {
                 Debug.LogWarning($"{nameof(WFCTerrainGenerator)}: no layout satisfied the mandatory overlay sprites ({status}). Retrying without them", this);
                 status = _solver.Solve(s, default, cw, maxAttempts, false, initialSemanticNodes);
             }
 
-            LastStatus = status;
-            _semanticPaths = null;
-            _semanticStep = 0;
+            LastStatus         = status;
+            _semanticPaths     = null;
+            _semanticStep      = 0;
             _semanticViewDirty = false;
+
+            Grid = new TerrainGrid(width, height, cellSize);
+            Painted.Bind(Grid, terrainGraph);
             ClearMap();
+
             if (status != WFCStatus.Success) {
-                Layout = null;
                 Debug.LogWarning($"{nameof(WFCTerrainGenerator)}: generation {status}{(_solver.LastFailCell >= 0 ? $" near cell {_solver.LastFailCell % width},{_solver.LastFailCell / width}" : "")}. Check adjacency and directional rules.", this);
                 return;
             }
 
-            Layout = (int[])_solver.Layout.Clone();
-            _layoutWidth = width;
-            _layoutHeight = height;
+            Grid.Layout = (int[])_solver.Layout.Clone();
             Render();
             if (autoFrameCamera) FrameCamera();
-        }
 
-        public int TerrainAt(int x, int y) => Layout == null || WFCSolver.IsOutOfBounds(x, y, _layoutWidth, _layoutHeight) ? -1 : Layout[y * _layoutWidth + x];
-
-        /// <summary>Returns the semantic path at a cell of the generated map, or an empty array if unavailable.</summary>
-        public int[] GetSemanticPath(int x, int y) {
-            if (Layout == null || ct?.semanticGraph == null || WFCSolver.IsOutOfBounds(x, y, _layoutWidth, _layoutHeight)) {
-                return Array.Empty<int>();
-            }
-
-            return _solver.GetSemanticPath(y * _layoutWidth + x);
+            LastGenerationSucceeded = true;
+            Generated?.Invoke();
         }
 
         void PrepareSemanticView() {
             _visibleSemanticNodes.Clear();
-            if (view != View.Logic || ct.semanticGraph == null) return;
+            if (View != ViewMode.Logic || Ct.SemanticGraph == null) return;
 
             if (_semanticPaths != null) return;
             _semanticPaths    = new int[Layout.Length][];
@@ -192,7 +189,7 @@ namespace WFC.Terrain {
         }
 
         internal Color SemanticColorAt(int cell) {
-            if (_semanticPaths == null) return ct.defs[Layout[cell]].debugColor;
+            if (_semanticPaths == null) return Ct.Defs[Layout[cell]].debugColor;
 
             int[] path = _semanticPaths[cell];
             int node = path[Math.Min(_semanticStep, path.Length - 1)];
@@ -210,15 +207,15 @@ namespace WFC.Terrain {
                 }
             }
 
-            if (node == ct.semanticGraph.rootId) return new Color(0.36f, 0.39f, 0.43f);
-            int terrain = ct.semanticGraph.leafTerrainIds[node];
+            if (node == Ct.SemanticGraph.RootId) return new Color(0.36f, 0.39f, 0.43f);
+            int terrain = Ct.SemanticGraph.LeafTerrainIds[node];
             return terrain >= 0
-                ? ct.defs[terrain].debugColor
+                ? Ct.Defs[terrain].debugColor
                 : Color.HSVToRGB(Mathf.Repeat(node * 0.618034f, 1f), 0.68f, 0.84f);
         }
 
         void OnGUI() {
-            if (view != View.Logic || Layout == null || _semanticPaths == null) return;
+            if (View != ViewMode.Logic || Layout == null || _semanticPaths == null) return;
 
             int legendRows = Math.Min(_visibleSemanticNodes.Count, 9);
             GUILayout.BeginArea(new Rect(12, 12, 245, 55 + 23 * legendRows), GUI.skin.box);
@@ -259,35 +256,22 @@ namespace WFC.Terrain {
         }
 
         int[] BuildInitialSemanticNodes(CompiledSemanticGraph graph) {
-            if (semanticPlacements.Count == 0 && semanticRegions.Count == 0) return null;
+            if (Painted.Count == 0) return null;
             if (graph == null) throw new InvalidOperationException("Semantic placements and regions require a semantic graph.");
 
             int[] nodes = new int[checked(width * height)];
             Array.Fill(nodes, -1); // Unspecified cells begin at the root.
-            foreach (SemanticRegion region in semanticRegions) {
-                Vector2Int origin = region.origin;
-                Vector2Int size = region.size;
-                if (size.x <= 0 || size.y <= 0 || origin.x < 0 || origin.y < 0 ||
-                    (long)origin.x + size.x > width || (long)origin.y + size.y > height)
-                    throw new InvalidOperationException($"Semantic region at {origin} with size {size} must fit within the grid.");
+            foreach ((Vector2Int cell, int value) in Painted.Nodes) {
+                if (WFCSolver.IsOutOfBounds(cell.x, cell.y, width, height)) continue;
+                if (value < 0 || value >= graph.NodeCount) continue;
 
-                for (int y = origin.y; y < origin.y + size.y; y++) {
-                    for (int x = origin.x; x < origin.x + size.x; x++)
-                        SetStartingNode(new Vector2Int(x, y), region.nodeId);
-                }
-            }
-
-            foreach (SemanticPlacement placement in semanticPlacements) {
-                Vector2Int cell = placement.cell;
-                if (WFCSolver.IsOutOfBounds(cell.x, cell.y, width, height))
-                    throw new InvalidOperationException($"Semantic placement {cell} is outside the grid.");
-                SetStartingNode(cell, placement.nodeId);
+                nodes[cell.y * width + cell.x] = value;
             }
 
             return nodes;
 
             void SetStartingNode(Vector2Int cell, int nodeId) {
-                if (nodeId < 0 || nodeId >= graph.nodeCount)
+                if (nodeId < 0 || nodeId >= graph.NodeCount)
                     throw new InvalidOperationException($"Semantic cell {cell} refers to unknown node {nodeId}.");
 
                 int index = cell.y * width + cell.x;
@@ -303,6 +287,11 @@ namespace WFC.Terrain {
             _renderer?.Dispose();
             _renderer = CreateRenderer(renderStrategy);
             _renderer.Render(new TerrainRenderContext(this, _root));
+        }
+
+        public void SetViewMode(ViewMode final) {
+            View = final;
+            Render();
         }
 
         ITerrainRenderer CreateRenderer(TerrainRenderStrategy strat) =>

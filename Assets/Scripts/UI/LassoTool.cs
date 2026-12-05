@@ -14,14 +14,15 @@ namespace WFC.UI {
         public void OnPointer(in PointerSample p) {
             LassoSelection lasso = ctx.Lasso;
 
-            if (p.Pressed && !p.OverUI && p.InsideMap) {
+            if (p is { Pressed: true, OverUI: false, InsideMap: true }) {
                 lasso.Begin(p.GridPoint);
-            } else if (lasso.IsSelecting && !p.OverUI && p.InsideMap && (p.Held || p.Released)) {
+            } else if (lasso.IsSelecting && p is { OverUI: false, InsideMap: true } && (p.Held || p.Released)) {
                 lasso.AddPoint(p.GridPoint);
             }
 
-            if (p.Released)
+            if (p.Released) {
                 lasso.End(ctx.Grid);
+            }
         }
     }
 }

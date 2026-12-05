@@ -87,8 +87,8 @@ namespace WFC.Core {
             _resultPaths   = new int[_cellCount];
             _initialDomains = new ulong[domainWordCount];
             _initialSemanticNodes = new int[_cellCount];
-            Array.Fill(SemanticNodes, _graph.rootId);
-            Array.Fill(_initialSemanticNodes, _graph.rootId);
+            Array.Fill(SemanticNodes, _graph.RootId);
+            Array.Fill(_initialSemanticNodes, _graph.RootId);
             Array.Fill(_resultPaths, -1);
 
             ResetInitialDomains();
@@ -98,7 +98,7 @@ namespace WFC.Core {
                 ? checked(_cellCount * TileCount)
                 : TileCount;
 
-            int edgeCount = Math.Max(1, _graph.childWeights.Length);
+            int edgeCount = Math.Max(1, _graph.ChildWeights.Length);
 
             _args = new WFCKernelArgs {
                 width               = width, height = height, tileCount = TileCount, windowCount = _rules.windowCount,
@@ -110,9 +110,9 @@ namespace WFC.Core {
                 initialDomains      = Pin(_initialDomains),
                 result              = Pin(_resultPaths),
                 resultInfo          = Pin(_resultInfo),
-                pathOffsets        = Pin(_graph.pathNodeOffsets),
-                pathEdges          = Pin(_graph.pathEdgeIndices),
-                edgeWeights         = Pin(_graph.childWeights.Length == 0 ? new float[1] : _graph.childWeights),
+                pathOffsets        = Pin(_graph.PathNodeOffsets),
+                pathEdges          = Pin(_graph.PathEdgeIndices),
+                edgeWeights         = Pin(_graph.ChildWeights.Length == 0 ? new float[1] : _graph.ChildWeights),
                 edgeList            = Pin(new int[edgeCount]),
                 edgeCounts          = Pin(new int[edgeCount]),
                 edgeSums            = Pin(new float[edgeCount]),
@@ -168,7 +168,7 @@ namespace WFC.Core {
                     throw new ArgumentException("Provide one starting node per cell.", nameof(initialSemanticNodes));
 
                 foreach (int node in initialSemanticNodes) {
-                    if (node < -1 || node >= _graph.nodeCount)
+                    if (node < -1 || node >= _graph.NodeCount)
                         throw new ArgumentOutOfRangeException(nameof(initialSemanticNodes), "Starting node IDs must exist in the semantic graph.");
                 }
             }
@@ -221,8 +221,8 @@ namespace WFC.Core {
             // The kernel resolved each cell to one path. Report its terrain and its leaf.
             for (int cell = 0; cell < _cellCount; cell++) {
                 int path = _resultPaths[cell];
-                Layout[cell]        = _graph.pathTerrainIds[path];
-                SemanticNodes[cell] = _graph.pathNodes[_graph.pathNodeOffsets[path + 1] - 1];
+                Layout[cell]        = _graph.PathTerrainIds[path];
+                SemanticNodes[cell] = _graph.PathNodes[_graph.PathNodeOffsets[path + 1] - 1];
             }
             return status;
         }
@@ -237,12 +237,12 @@ namespace WFC.Core {
             if (_resultPaths[cell] < 0) return Array.Empty<int>();
 
             int path = _resultPaths[cell];
-            int start = _graph.pathNodeOffsets[path];
-            int end   = _graph.pathNodeOffsets[path + 1];
-            while (_graph.pathNodes[start] != _initialSemanticNodes[cell]) start++;
+            int start = _graph.PathNodeOffsets[path];
+            int end   = _graph.PathNodeOffsets[path + 1];
+            while (_graph.PathNodes[start] != _initialSemanticNodes[cell]) start++;
 
             int[] target = new int[end - start];
-            Array.Copy(_graph.pathNodes, start, target, 0, target.Length);
+            Array.Copy(_graph.PathNodes, start, target, 0, target.Length);
             return target;
         }
 
@@ -250,9 +250,9 @@ namespace WFC.Core {
         void ApplyStartingNodes(ReadOnlySpan<int> initialSemanticNodes) {
             for (int cell = 0; cell < _cellCount; cell++) {
                 int node = initialSemanticNodes.IsEmpty ? -1 : initialSemanticNodes[cell];
-                if (node < 0) node = _graph.rootId;
+                if (node < 0) node = _graph.RootId;
                 _initialSemanticNodes[cell] = node;
-                if (node == _graph.rootId) continue;
+                if (node == _graph.RootId) continue;
 
                 ulong[] through = PathsThrough(node);
                 for (int w = 0; w < _wordsPerDomain; w++) _initialDomains[cell * _wordsPerDomain + w] &= through[w];
@@ -264,8 +264,8 @@ namespace WFC.Core {
 
             mask = new ulong[_wordsPerDomain];
             for (int path = 0; path < TileCount; path++) {
-                for (int i = _graph.pathNodeOffsets[path]; i < _graph.pathNodeOffsets[path + 1]; i++) {
-                    if (_graph.pathNodes[i] != node) continue;
+                for (int i = _graph.PathNodeOffsets[path]; i < _graph.PathNodeOffsets[path + 1]; i++) {
+                    if (_graph.PathNodes[i] != node) continue;
                     mask[path >> 6] |= 1UL << (path & 63);
                     break;
                 }

@@ -24,26 +24,26 @@ namespace WFC.Terrain {
     }
 
     public sealed class BlobLayout {
-        public readonly string name;
-        public readonly int columns, rows;
+        public readonly string Name;
+        public readonly int Columns, Rows;
 
         /// <summary>Standard mask per cell, row-major; -1 = empty cell.</summary>
-        public readonly int[] cellMasks;
+        public readonly int[] CellMasks;
 
         /// <summary>Per OverlayMasks slot (0..46): the sheet cell that holds its sprite.</summary>
-        public readonly int[] slotToCell;
+        public readonly int[] SlotToCell;
 
         /// <summary>Per sheet cell: the OverlayMasks slot it holds, or -1 for an empty cell. Slot 0 is the all-fill tile.</summary>
-        public readonly int[] cellToSlot;
+        public readonly int[] CellToSlot;
 
         internal BlobLayout(string name, int columns, int rows, int[] cellMasks) {
             if (cellMasks.Length != columns * rows) throw new ArgumentException("grid size mismatch");
-            this.name      = name;
-            this.columns   = columns;
-            this.rows      = rows;
-            this.cellMasks = cellMasks;
-            slotToCell     = new int[OverlayMasks.BLOB_COUNT];
-            for (int i = 0; i < slotToCell.Length; i++) slotToCell[i] = -1;
+            this.Name      = name;
+            this.Columns   = columns;
+            this.Rows      = rows;
+            this.CellMasks = cellMasks;
+            SlotToCell     = new int[OverlayMasks.BLOB_COUNT];
+            for (int i = 0; i < SlotToCell.Length; i++) SlotToCell[i] = -1;
             for (int cell = 0; cell < cellMasks.Length; cell++) {
                 int std = cellMasks[cell];
                 if (std < 0) continue;
@@ -52,18 +52,18 @@ namespace WFC.Terrain {
                 }
 
                 int slot = OverlayMasks.BlobIndex(OverlayMasks.FromStandardMask(std));
-                if (slotToCell[slot] != -1) throw new ArgumentException(name + ": mask " + std + " appears twice");
-                slotToCell[slot] = cell;
+                if (SlotToCell[slot] != -1) throw new ArgumentException(name + ": mask " + std + " appears twice");
+                SlotToCell[slot] = cell;
             }
 
-            for (int i = 0; i < slotToCell.Length; i++) {
-                if (slotToCell[i] != -1) continue;
+            for (int i = 0; i < SlotToCell.Length; i++) {
+                if (SlotToCell[i] != -1) continue;
                 throw new ArgumentException(name + ": no cell for slot " + i);
             }
 
-            cellToSlot = new int[cellMasks.Length];
-            for (int cell = 0; cell < cellToSlot.Length; cell++) cellToSlot[cell]             = -1;
-            for (int slot = 0; slot < slotToCell.Length; slot++) cellToSlot[slotToCell[slot]] = slot;
+            CellToSlot = new int[cellMasks.Length];
+            for (int cell = 0; cell < CellToSlot.Length; cell++) CellToSlot[cell]             = -1;
+            for (int slot = 0; slot < SlotToCell.Length; slot++) CellToSlot[SlotToCell[slot]] = slot;
         }
 
         /// <summary>
@@ -72,13 +72,13 @@ namespace WFC.Terrain {
         /// empty cell still line up.
         /// </summary>
         public int CellAt(float centerX, float centerYUp, float sheetWidth, float sheetHeight) {
-            int col = (int)Math.Floor(centerX / (sheetWidth / columns));
-            int row = rows - 1 - (int)Math.Floor(centerYUp / (sheetHeight / rows));
-            if (col < 0 || col >= columns || row < 0 || row >= rows) return -1;
-            return row * columns + col;
+            int col = (int)Math.Floor(centerX / (sheetWidth / Columns));
+            int row = Rows - 1 - (int)Math.Floor(centerYUp / (sheetHeight / Rows));
+            if (col < 0 || col >= Columns || row < 0 || row >= Rows) return -1;
+            return row * Columns + col;
         }
 
-        public int CellCount => columns * rows;
+        public int CellCount => Columns * Rows;
     }
 
     public static class BlobLayouts {

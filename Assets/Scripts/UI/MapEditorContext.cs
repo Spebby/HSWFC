@@ -5,8 +5,7 @@ using WFC.Terrain;
 
 namespace WFC.UI {
     /// <summary>Shared state and services the tools operate on.</summary>
-    public sealed class MapEditorContext : IDisposable
-    {
+    public sealed class MapEditorContext : IDisposable {
         readonly WFCTerrainGenerator generator;
         readonly TilePaletteUI palette;
 
@@ -15,32 +14,29 @@ namespace WFC.UI {
 
         public TerrainGrid Grid => generator.Grid;
         public PaintedTerrain Painted => generator.Painted;
-        public TerrainDef SelectedTerrain => palette.SelectedTerrain;
+        public SemanticTile SelectedTile => palette.SelectedTile;
 
-        public MapEditorContext(WFCTerrainGenerator generator, TilePaletteUI palette)
-        {
+        public MapEditorContext(WFCTerrainGenerator generator, TilePaletteUI palette) {
             this.generator = generator;
             this.palette   = palette;
 
             generator.Generated += OnGenerated;
         }
 
-        /// <summary>Paints the palette's selected terrain into PaintedTerrain and records it as pending.</summary>
-        public bool TryPaint(Vector2Int cell)
-        {
-            TerrainDef terrain = SelectedTerrain;
-            if (!terrain || Painted == null) return false;
+        /// <summary>Paints the palette's selected tile (leaf or meta-tile) into PaintedTerrain and records it as pending.</summary>
+        public bool TryPaint(Vector2Int cell) {
+            SemanticTile tile = SelectedTile;
+            if (tile == null || Painted == null) return false;
 
-            if (!Painted.PaintTile(cell.x, cell.y, terrain)) return false;
+            if (!Painted.PaintNode(cell.x, cell.y, tile.NodeId)) return false;
 
-            Pending.Set(cell, terrain);
+            Pending.Set(cell, tile);
             return true;
         }
 
         // A successful generation (from any source, including UIController) applies all
         // painted constraints and may have changed the grid, so previews and selection are stale.
-        void OnGenerated()
-        {
+        void OnGenerated() {
             Pending.Clear();
             Lasso.Clear();
         }

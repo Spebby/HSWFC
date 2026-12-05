@@ -17,10 +17,10 @@ namespace WFC.Core {
             if (terrainCount < 1) throw new ArgumentOutOfRangeException(nameof(terrainCount));
 
             SemanticGraph graph = new(0);
-            graph.nodes.Add(new SemanticNode(0));
+            graph.Nodes.Add(new SemanticNode(0));
             for (int terrain = 0; terrain < terrainCount; terrain++) {
-                graph.nodes.Add(new SemanticNode(terrain + 1, terrain));
-                graph.nodes[0].children.Add(new SemanticEdge(terrain + 1, 1f));
+                graph.Nodes.Add(new SemanticNode(terrain + 1, terrain));
+                graph.Nodes[0].Children.Add(new SemanticEdge(terrain + 1, 1f));
             }
 
             return Compile(graph, terrainCount);
@@ -28,34 +28,34 @@ namespace WFC.Core {
 
         public static CompiledSemanticGraph Compile(SemanticGraph graph, int terrainCount) {
             int[] order     = Validate(graph, terrainCount, out int edgeCount);
-            int   nodeCount = graph.nodes.Count;
+            int   nodeCount = graph.Nodes.Count;
             CompiledSemanticGraph compiled = new() {
-                rootId           = graph.rootId,
-                nodeCount        = nodeCount,
-                terrainCount     = terrainCount,
-                childOffsets     = new int[nodeCount + 1],
-                childIds         = new int[edgeCount],
-                childWeights     = new float[edgeCount],
-                leafTerrainIds   = new int[nodeCount],
-                nodeBiomeCenters = new float[nodeCount],
-                adjacencies      = CompileAdjacencies(graph)
+                RootId           = graph.RootID,
+                NodeCount        = nodeCount,
+                TerrainCount     = terrainCount,
+                ChildOffsets     = new int[nodeCount + 1],
+                ChildIds         = new int[edgeCount],
+                ChildWeights     = new float[edgeCount],
+                LeafTerrainIds   = new int[nodeCount],
+                NodeBiomeCenters = new float[nodeCount],
+                Adjacencies      = CompileAdjacencies(graph)
             };
 
             int edgeIndex = 0;
             for (int nodeId = 0; nodeId < nodeCount; nodeId++) {
-                SemanticNode node = graph.nodes[nodeId];
-                compiled.childOffsets[nodeId]     = edgeIndex;
-                compiled.leafTerrainIds[nodeId]   = node.terrainId;
-                compiled.nodeBiomeCenters[nodeId] = node.biomeCenter;
+                SemanticNode node = graph.Nodes[nodeId];
+                compiled.ChildOffsets[nodeId]     = edgeIndex;
+                compiled.LeafTerrainIds[nodeId]   = node.TerrainId;
+                compiled.NodeBiomeCenters[nodeId] = node.BiomeCenter;
 
-                foreach (SemanticEdge edge in node.children) {
-                    compiled.childIds[edgeIndex]     = edge.childId;
-                    compiled.childWeights[edgeIndex] = edge.weight;
+                foreach (SemanticEdge edge in node.Children) {
+                    compiled.ChildIds[edgeIndex]     = edge.ChildID;
+                    compiled.ChildWeights[edgeIndex] = edge.Weight;
                     edgeIndex++;
                 }
             }
 
-            compiled.childOffsets[nodeCount] = edgeIndex;
+            compiled.ChildOffsets[nodeCount] = edgeIndex;
             BuildPaths(compiled, order);
             BuildPathBiomeCenters(compiled);
             return compiled;
@@ -77,31 +77,31 @@ namespace WFC.Core {
             }
 
             edgeCount = 0;
-            for (int nodeId = 0; nodeId < graph.nodes.Count; nodeId++) {
-                SemanticNode node = graph.nodes[nodeId];
-                if (node.id != nodeId)
+            for (int nodeId = 0; nodeId < graph.Nodes.Count; nodeId++) {
+                SemanticNode node = graph.Nodes[nodeId];
+                if (node.ID != nodeId)
                     throw new ArgumentException("Node IDs must match their positions in Nodes.", nameof(graph));
 
-                if (node.children.Count == 0) {
-                    if (node.terrainId < 0 || node.terrainId >= terrainCount) {
-                        throw new ArgumentException($"Leaf {nodeId} has invalid terrain ID {node.terrainId}.", nameof(graph));
+                if (node.Children.Count == 0) {
+                    if (node.TerrainId < 0 || node.TerrainId >= terrainCount) {
+                        throw new ArgumentException($"Leaf {nodeId} has invalid terrain ID {node.TerrainId}.", nameof(graph));
                     }
 
                     continue;
                 }
 
-                if (node.terrainId != -1)
+                if (node.TerrainId != -1)
                     throw new ArgumentException($"Non-leaf node {nodeId} must have terrain ID -1.", nameof(graph));
 
-                edgeCount = checked(edgeCount + node.children.Count);
+                edgeCount = checked(edgeCount + node.Children.Count);
                 HashSet<int> seenChildren = new();
-                foreach (SemanticEdge edge in node.children) {
-                    if (!seenChildren.Add(edge.childId)) {
-                        throw new ArgumentException($"Node {nodeId} lists child {edge.childId} twice.", nameof(graph));
+                foreach (SemanticEdge edge in node.Children) {
+                    if (!seenChildren.Add(edge.ChildID)) {
+                        throw new ArgumentException($"Node {nodeId} lists child {edge.ChildID} twice.", nameof(graph));
                     }
 
-                    if (edge.weight < 0 || float.IsNaN(edge.weight) || float.IsInfinity(edge.weight)) {
-                        throw new ArgumentException($"Edge {nodeId} -> {edge.childId} has an invalid weight.", nameof(graph));
+                    if (edge.Weight < 0 || float.IsNaN(edge.Weight) || float.IsInfinity(edge.Weight)) {
+                        throw new ArgumentException($"Edge {nodeId} -> {edge.ChildID} has an invalid weight.", nameof(graph));
                     }
                 }
             }
@@ -110,16 +110,16 @@ namespace WFC.Core {
         }
 
         static SemanticAdjacency[] CompileAdjacencies(SemanticGraph graph) {
-            switch (graph.adjacencies) {
+            switch (graph.Adjacencies) {
                 case null:
                     throw new ArgumentException("The adjacency list must be initialized.", nameof(graph));
             }
 
             List<SemanticAdjacency>        result = new();
             HashSet<(int, Direction, int)> seen   = new();
-            foreach (SemanticAdjacency rule in graph.adjacencies) {
-                if (rule.sourceId < 0 || rule.sourceId >= graph.nodes.Count ||
-                    rule.neighborId < 0 || rule.neighborId >= graph.nodes.Count ||
+            foreach (SemanticAdjacency rule in graph.Adjacencies) {
+                if (rule.sourceId < 0 || rule.sourceId >= graph.Nodes.Count ||
+                    rule.neighborId < 0 || rule.neighborId >= graph.Nodes.Count ||
                     (int)rule.direction >= Dirs.COUNT) {
                     throw new ArgumentException("A semantic adjacency has an invalid node ID or direction.",
                                                 nameof(graph));
@@ -140,33 +140,33 @@ namespace WFC.Core {
 
         // A path is biased by the deepest node on it that states a preference.
         static void BuildPathBiomeCenters(CompiledSemanticGraph graph) {
-            graph.pathBiomeCenters = new float[graph.PathCount];
+            graph.PathBiomeCenters = new float[graph.PathCount];
             for (int path = 0; path < graph.PathCount; path++) {
                 float center = float.NaN;
-                for (int i = graph.pathNodeOffsets[path + 1] - 1; i >= graph.pathNodeOffsets[path]; i--) {
-                    float candidate = graph.nodeBiomeCenters[graph.pathNodes[i]];
+                for (int i = graph.PathNodeOffsets[path + 1] - 1; i >= graph.PathNodeOffsets[path]; i--) {
+                    float candidate = graph.NodeBiomeCenters[graph.PathNodes[i]];
                     if (float.IsNaN(candidate)) continue;
 
                     center = candidate;
                     break;
                 }
 
-                graph.pathBiomeCenters[path] = center;
+                graph.PathBiomeCenters[path] = center;
                 if (!float.IsNaN(center)) graph.HasBiome = true;
             }
         }
 
         static void BuildPaths(CompiledSemanticGraph graph, int[] order) {
-            int[] pathCounts     = new int[graph.nodeCount];
-            int[] pathNodeCounts = new int[graph.nodeCount];
+            int[] pathCounts     = new int[graph.NodeCount];
+            int[] pathNodeCounts = new int[graph.NodeCount];
 
             // Length sum includes the current node once for every path below it.
             // All nodes are reachable, so a limit exceeded by any subtree also
             // implies the limit would be exceeded by the whole graph.
             for (int i = order.Length - 1; i >= 0; i--) {
                 int nodeId = order[i];
-                int start  = graph.childOffsets[nodeId];
-                int end    = graph.childOffsets[nodeId + 1];
+                int start  = graph.ChildOffsets[nodeId];
+                int end    = graph.ChildOffsets[nodeId + 1];
                 if (start == end) {
                     pathCounts[nodeId]     = 1;
                     pathNodeCounts[nodeId] = 1;
@@ -176,7 +176,7 @@ namespace WFC.Core {
                 long pathCount     = 0;
                 long pathNodeCount = 0;
                 for (int edge = start; edge < end; edge++) {
-                    int childId = graph.childIds[edge];
+                    int childId = graph.ChildIds[edge];
                     pathCount     += pathCounts[childId];
                     pathNodeCount += pathNodeCounts[childId] + pathCounts[childId];
                     if (pathCount > MAX_PATH_COUNT || pathNodeCount > MAX_PATH_NODE_COUNT) {
@@ -188,53 +188,53 @@ namespace WFC.Core {
                 pathNodeCounts[nodeId] = (int)pathNodeCount;
             }
 
-            int root = graph.rootId;
-            graph.pathTerrainIds  = new int[pathCounts[root]];
-            graph.pathNodeOffsets = new int[pathCounts[root] + 1];
-            graph.pathNodes       = new int[pathNodeCounts[root]];
-            graph.pathEdgeIndices = new int[pathNodeCounts[root]];
+            int root = graph.RootId;
+            graph.PathTerrainIds  = new int[pathCounts[root]];
+            graph.PathNodeOffsets = new int[pathCounts[root] + 1];
+            graph.PathNodes       = new int[pathNodeCounts[root]];
+            graph.PathEdgeIndices = new int[pathNodeCounts[root]];
 
             // Traverse each distinct path in child ordering. These parallel
             // arrays are a reusable DFS stack, so deep graphs avoid recursion.
-            int[] nodes          = new int[graph.nodeCount];
-            int[] incomingEdges  = new int[graph.nodeCount];
-            int[] nextChildEdges = new int[graph.nodeCount];
+            int[] nodes          = new int[graph.NodeCount];
+            int[] incomingEdges  = new int[graph.NodeCount];
+            int[] nextChildEdges = new int[graph.NodeCount];
             nodes[0]          = root;
             incomingEdges[0]  = -1;
-            nextChildEdges[0] = graph.childOffsets[root];
+            nextChildEdges[0] = graph.ChildOffsets[root];
 
             int pathIndex = 0;
             int nodeOffset = 0;
             int depth      = 0;
             while (depth >= 0) {
                 int nodeId    = nodes[depth];
-                int terrainId = graph.leafTerrainIds[nodeId];
+                int terrainId = graph.LeafTerrainIds[nodeId];
                 if (terrainId >= 0) {
                     int length = depth + 1;
-                    graph.pathTerrainIds[pathIndex]    = terrainId;
-                    graph.pathNodeOffsets[pathIndex++] = nodeOffset;
-                    Array.Copy(nodes, 0, graph.pathNodes, nodeOffset, length);
-                    Array.Copy(incomingEdges, 0, graph.pathEdgeIndices, nodeOffset, length);
+                    graph.PathTerrainIds[pathIndex]    = terrainId;
+                    graph.PathNodeOffsets[pathIndex++] = nodeOffset;
+                    Array.Copy(nodes, 0, graph.PathNodes, nodeOffset, length);
+                    Array.Copy(incomingEdges, 0, graph.PathEdgeIndices, nodeOffset, length);
                     nodeOffset += length;
                     depth--;
                     continue;
                 }
 
                 int edge = nextChildEdges[depth];
-                if (edge == graph.childOffsets[nodeId + 1]) {
+                if (edge == graph.ChildOffsets[nodeId + 1]) {
                     depth--;
                     continue;
                 }
 
                 nextChildEdges[depth]++;
-                int childId = graph.childIds[edge];
+                int childId = graph.ChildIds[edge];
                 depth++;
                 nodes[depth]          = childId;
                 incomingEdges[depth]  = edge;
-                nextChildEdges[depth] = graph.childOffsets[childId];
+                nextChildEdges[depth] = graph.ChildOffsets[childId];
             }
 
-            graph.pathNodeOffsets[pathIndex] = nodeOffset;
+            graph.PathNodeOffsets[pathIndex] = nodeOffset;
         }
     }
 }

@@ -7,10 +7,11 @@ using WFC.Terrain;
 
 namespace WFC.UI {
     public class UIController : MonoBehaviour {
-        [Header("Generator")] [SerializeField] WFCTerrainGenerator generator;
+        [Header("Generator")]
+        [SerializeField] WFCTerrainGenerator generator;
 
-        [Header("Generation UI")] [SerializeField]
-        TMP_InputField seedInput;
+        [Header("Generation UI")]
+        [SerializeField] TMP_InputField seedInput;
 
         [SerializeField] TMP_InputField widthInput;
         [SerializeField] TMP_InputField heightInput;
@@ -18,7 +19,7 @@ namespace WFC.UI {
         [SerializeField] TMP_Text regionalBiasValue;
         [SerializeField] TMP_InputField biomeScaleInput;
 
-        Coroutine regenerationCoroutine;
+        Coroutine _regRoutine;
 
         void Start() {
             // init slider
@@ -54,6 +55,10 @@ namespace WFC.UI {
             int newSeed = Random.Range(0, int.MaxValue);
             ChangeSeed(newSeed.ToString());
         }
+
+        public void SetFinalView() => generator.SetViewMode(WFCTerrainGenerator.ViewMode.Final);
+        public void SetLogicView() => generator.SetViewMode(WFCTerrainGenerator.ViewMode.Logic);
+        public void SetRegionsView() => generator.SetViewMode(WFCTerrainGenerator.ViewMode.Regions);
 
         void ChangeWidth(string value) {
             if (int.TryParse(value, out int newWidth)) {

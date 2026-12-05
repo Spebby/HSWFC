@@ -6,27 +6,32 @@ using WFC.Terrain;
 
 
 namespace WFC.UI {
-    public class MapEditorView : MonoBehaviour {
+    /// <summary>Renders editor state: hover cell, lasso outline/highlights, pending previews, HUD. Holds no logic.</summary>
+    public class MapEditorView : MonoBehaviour
+    {
         [Header("References")]
-        [SerializeField] WFCTerrainGenerator generator;
+        [SerializeField]
+        WFCTerrainGenerator generator;
 
         [Header("Hover")]
-        [SerializeField] GameObject hoverHighlight;
+        [SerializeField]
+        GameObject hoverHighlight;
 
         [Header("Pending Edits")]
-        [SerializeField] PaintedTilePreview paintedTilePreview;
-
+        [SerializeField]
+        PaintedTilePreview paintedTilePreview;
         [SerializeField] TMP_Text pendingEditsLabel;
         [SerializeField] Button applyChangesButton;
 
         [Header("Lasso")]
-        [SerializeField] LineRenderer outline;
+        [SerializeField]
+        LineRenderer outline;
         [SerializeField] GameObject highlightPrefab;
         [SerializeField] Transform highlightContainer;
 
         [Header("Tool Buttons")]
-        [SerializeField] Button paintButton;
-
+        [SerializeField]
+        Button paintButton;
         [SerializeField] Button lassoButton;
         [SerializeField] Color normalToolColor = new Color32(48, 70, 61, 255);
         [SerializeField] Color selectedToolColor = new Color32(100, 130, 100, 255);
@@ -36,7 +41,8 @@ namespace WFC.UI {
         MapEditorContext ctx;
         MapToolController tools;
 
-        public void Bind(MapEditorContext context, MapToolController toolController) {
+        public void Bind(MapEditorContext context, MapToolController toolController)
+        {
             Unbind();
 
             ctx   = context;
@@ -52,10 +58,11 @@ namespace WFC.UI {
             OnLassoPointsChanged();
             OnLassoSelectionChanged();
             RefreshPending();
-            OnToolChanged(tools.Active?.Id ?? MapToolId.Paint);
+            OnToolChanged(tools.Active != null ? tools.Active.Id : MapToolId.Paint);
         }
 
-        void Unbind() {
+        void Unbind()
+        {
             if (ctx == null) return;
 
             ctx.Lasso.PointsChanged    -= OnLassoPointsChanged;
@@ -70,10 +77,14 @@ namespace WFC.UI {
 
         void OnDestroy() => Unbind();
 
-        public void SetHover(Vector2Int? cell) {
+        // ---- Hover ----
+
+        public void SetHover(Vector2Int? cell)
+        {
             TerrainGrid grid = generator.Grid;
 
-            if (!cell.HasValue || grid == null) {
+            if (!cell.HasValue || grid == null)
+            {
                 hoverHighlight.SetActive(false);
                 return;
             }
@@ -82,7 +93,10 @@ namespace WFC.UI {
             PlaceCellObject(hoverHighlight.transform, grid, cell.Value, 0f);
         }
 
-        void OnLassoPointsChanged() {
+        // ---- Lasso ----
+
+        void OnLassoPointsChanged()
+        {
             IReadOnlyList<Vector2> points = ctx.Lasso.Points;
             TerrainGrid            grid   = generator.Grid;
 
@@ -91,7 +105,8 @@ namespace WFC.UI {
 
             if (grid == null) return;
 
-            for (int i = 0; i < points.Count; i++) {
+            for (int i = 0; i < points.Count; i++)
+            {
                 outline.SetPosition(
                     i,
                     generator.transform.TransformPoint(grid.GridToLocal(points[i], -0.1f))
@@ -99,12 +114,15 @@ namespace WFC.UI {
             }
         }
 
-        void OnLassoSelectionChanged() {
+        void OnLassoSelectionChanged()
+        {
             TerrainGrid grid = generator.Grid;
             int         used = 0;
 
-            if (grid != null) {
-                foreach (Vector2Int cell in ctx.Lasso.SelectedCells) {
+            if (grid != null)
+            {
+                foreach (Vector2Int cell in ctx.Lasso.SelectedCells)
+                {
                     if (used == highlightPool.Count)
                         highlightPool.Add(Instantiate(highlightPrefab, highlightContainer));
 
@@ -118,36 +136,45 @@ namespace WFC.UI {
                 highlightPool[i].SetActive(false);
         }
 
-        void PlaceCellObject(Transform t, TerrainGrid grid, Vector2Int cell, float depth) {
+        void PlaceCellObject(Transform t, TerrainGrid grid, Vector2Int cell, float depth)
+        {
             t.position   = generator.transform.TransformPoint(grid.CellToLocal(cell, depth));
             t.localScale = new Vector3(grid.CellSize, grid.CellSize, 1f);
         }
 
-        void OnEditSet(Vector2Int cell, TerrainDef terrain) {
-            paintedTilePreview.ShowPreview(cell, terrain);
+        // ---- Pending edits ----
+
+        void OnEditSet(Vector2Int cell, SemanticTile tile)
+        {
+            paintedTilePreview.ShowPreview(cell, tile);
             RefreshPending();
         }
 
-        void OnPendingCleared() {
+        void OnPendingCleared()
+        {
             paintedTilePreview.ClearPreviews();
             RefreshPending();
         }
 
-        void RefreshPending() {
+        void RefreshPending()
+        {
             int count = ctx.Pending.Count;
 
-            pendingEditsLabel.text = count switch {
-                0 => "No pending edits",
-                1 => "1 pending tile edit",
-                _ => $"{count} pending tile edits"
-            };
+            pendingEditsLabel.text = count == 0
+                ? "No pending edits"
+                : count == 1
+                    ? "1 pending tile edit"
+                    : $"{count} pending tile edits";
 
             applyChangesButton.interactable = ctx.Pending.Any;
         }
 
         public void ShowMessage(string message) => pendingEditsLabel.text = message;
 
-        void OnToolChanged(MapToolId active) {
+        // ---- Tools ----
+
+        void OnToolChanged(MapToolId active)
+        {
             paintButton.image.color = active == MapToolId.Paint ? selectedToolColor : normalToolColor;
             lassoButton.image.color = active == MapToolId.Lasso ? selectedToolColor : normalToolColor;
         }

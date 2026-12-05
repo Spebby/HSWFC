@@ -63,21 +63,21 @@ namespace WFC.Terrain {
             }
 
             BlobLayout lay = BlobLayouts.Get(layout);
-            if (sheet.width % lay.columns != 0 || sheet.height % lay.rows != 0)
-                Debug.LogWarning($"Sheet is {sheet.width}x{sheet.height}, not an exact multiple of {lay.columns}x{lay.rows} cells. Check the layout.", this);
+            if (sheet.width % lay.Columns != 0 || sheet.height % lay.Rows != 0)
+                Debug.LogWarning($"Sheet is {sheet.width}x{sheet.height}, not an exact multiple of {lay.Columns}x{lay.Rows} cells. Check the layout.", this);
 
             int placed = 0;
             foreach (Sprite sp in list) {
                 int cell = lay.CellAt(sp.rect.center.x, sp.rect.center.y, sheet.width, sheet.height);
                 if (cell < 0) {
-                    Debug.LogWarning($"Sprite {sp.name} lies outside the {lay.columns}x{lay.rows} grid.", this);
+                    Debug.LogWarning($"Sprite {sp.name} lies outside the {lay.Columns}x{lay.Rows} grid.", this);
                     continue;
                 }
 
-                int slot = lay.cellToSlot[cell];
+                int slot = lay.CellToSlot[cell];
                 switch (slot) {
                     case < 0:
-                        Debug.LogWarning($"Sprite {sp.name} sits in an empty cell of the {lay.name} layout (column {cell % lay.columns}, row {cell / lay.columns}).", this);
+                        Debug.LogWarning($"Sprite {sp.name} sits in an empty cell of the {lay.Name} layout (column {cell % lay.Columns}, row {cell / lay.Columns}).", this);
                         continue;
                     case 0:
                         continue;
@@ -88,7 +88,7 @@ namespace WFC.Terrain {
                 placed++;
             }
 
-            if (placed != 46) Debug.LogWarning($"Filled {placed} of 46 drawable slots from the {lay.name} layout.", this);
+            if (placed != 46) Debug.LogWarning($"Filled {placed} of 46 drawable slots from the {lay.Name} layout.", this);
         }
 
         void FillLinear(List<Sprite> list) {

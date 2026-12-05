@@ -22,32 +22,33 @@ namespace WFC.Terrain {
     }
 
     public sealed class TerrainRenderContext {
-        public readonly Transform root;
-        public readonly CompiledTerrain terrain;
-        public readonly int[] layout;
-        public readonly float[] regionNoise;
+        public readonly Transform Root;
+        public readonly CompiledTerrain Terrain;
+        readonly int[] _layout;
+        public readonly float[] RegionNoise;
 
-        public readonly int width, height;
-        public readonly float cellSize;
-        public readonly WFCTerrainGenerator.View view;
-        public readonly bool overlays;
-        internal readonly Func<int, Color> semanticColorAt;
+        public readonly int Width, Height;
+        public readonly float CellSize;
+        public readonly WFCTerrainGenerator.ViewMode ViewMode;
+        public readonly bool Overlays;
+        internal readonly Func<int, Color> SemanticColorAt;
 
         public TerrainRenderContext(WFCTerrainGenerator generator, Transform root) {
-            this.root   = root;
-            terrain     = generator.ct;
-            layout      = generator.Grid.Layout;
-            regionNoise = generator.regionNoise;
+            Root   = root;
+            Terrain     = generator.Ct;
+            _layout      = generator.Grid.Layout;
+            RegionNoise = generator.RegionNoise;
 
-            width    = generator.Grid.Width;
-            height   = generator.Grid.Height;
-            cellSize = generator.Grid.CellSize;
-            view     = generator.view;
-            overlays = generator.overlays;
-            if (view == WFCTerrainGenerator.View.Logic)
-                semanticColorAt = generator.SemanticColorAt;
+            Width    = generator.Grid.Width;
+            Height   = generator.Grid.Height;
+            CellSize = generator.Grid.CellSize;
+            ViewMode = generator.View;
+            Overlays = generator.overlays;
+            if (ViewMode == WFCTerrainGenerator.ViewMode.Logic) {
+                SemanticColorAt = generator.SemanticColorAt;
+            }
         }
 
-        public int TerrainAt(int x, int y) => WFCSolver.IsOutOfBounds(x, y, width, height) ? -1 : layout[y * width + x];
+        public int TerrainAt(int x, int y) => WFCSolver.IsOutOfBounds(x, y, Width, Height) ? -1 : _layout[y * Width + x];
     }
 }

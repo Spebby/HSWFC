@@ -15,7 +15,7 @@ namespace WFC.Core {
         public static WFCRules Expand(WFCRules terrain, CompiledSemanticGraph graph) {
             int terrainCount = terrain.count, terrainWords = terrain.wordsPerDomain;
             int pathCount   = graph.PathCount, pathWords = (pathCount + 63) / 64;
-            if (graph.terrainCount != terrainCount)
+            if (graph.TerrainCount != terrainCount)
                 throw new ArgumentException("The semantic graph must match the rules' terrain count.", nameof(graph));
 
             long supportWords = (long)Dirs.COUNT * pathCount * pathWords;
@@ -26,7 +26,7 @@ namespace WFC.Core {
 
             ulong[] pathsOfTerrain = new ulong[checked(terrainCount * pathWords)];
             for (int path = 0; path < pathCount; path++)
-                pathsOfTerrain[graph.pathTerrainIds[path] * pathWords + (path >> 6)] |= 1UL << (path & 63);
+                pathsOfTerrain[graph.PathTerrainIds[path] * pathWords + (path >> 6)] |= 1UL << (path & 63);
 
             // Terrain adjacency, lifted to paths: a path supports every path of every terrain its terrain supports.
             ulong[] support  = new ulong[(int)supportWords];
@@ -37,7 +37,7 @@ namespace WFC.Core {
                     ExpandInto(terrain.support, (d * terrainCount + t) * terrainWords, terrainWords, terrainCount, pathsOfTerrain, pathWords, expanded, t * pathWords);
 
                 for (int path = 0; path < pathCount; path++)
-                    Array.Copy(expanded, graph.pathTerrainIds[path] * pathWords, support, (d * pathCount + path) * pathWords, pathWords);
+                    Array.Copy(expanded, graph.PathTerrainIds[path] * pathWords, support, (d * pathCount + path) * pathWords, pathWords);
             }
 
             ApplyDeclarations(terrain, graph, support, pathsOfTerrain, pathCount, pathWords);
@@ -56,7 +56,7 @@ namespace WFC.Core {
             }
 
             float[] weight = new float[pathCount];
-            for (int path = 0; path < pathCount; path++) weight[path] = terrain.weight[graph.pathTerrainIds[path]];
+            for (int path = 0; path < pathCount; path++) weight[path] = terrain.weight[graph.PathTerrainIds[path]];
 
             return new WFCRules(pathCount, pathWords, weight, support, null, mustExist, targets, markers, terrain.windowFeasible);
         }
@@ -69,7 +69,7 @@ namespace WFC.Core {
         /// </summary>
         static void ApplyDeclarations(WFCRules terrain, CompiledSemanticGraph graph, ulong[] support,
             ulong[] pathsOfTerrain, int pathCount, int pathWords) {
-            SemanticAdjacency[] rules = graph.adjacencies;
+            SemanticAdjacency[] rules = graph.Adjacencies;
             if (rules.Length == 0) return;
 
             int terrainCount = terrain.count, terrainWords = terrain.wordsPerDomain;
@@ -90,8 +90,8 @@ namespace WFC.Core {
             }
 
             for (int path = 0; path < pathCount; path++) {
-                for (int e = graph.pathNodeOffsets[path]; e < graph.pathNodeOffsets[path + 1]; e++) {
-                    if (pathsThrough.TryGetValue(graph.pathNodes[e], out ulong[] mask))
+                for (int e = graph.PathNodeOffsets[path]; e < graph.PathNodeOffsets[path + 1]; e++) {
+                    if (pathsThrough.TryGetValue(graph.PathNodes[e], out ulong[] mask))
                         mask[path >> 6] |= 1UL << (path & 63);
                 }
             }
@@ -110,8 +110,8 @@ namespace WFC.Core {
                     int row = (d * pathCount + path) * pathWords;
                     Array.Clear(support, row, pathWords);
 
-                    for (int e = graph.pathNodeOffsets[path]; e < graph.pathNodeOffsets[path + 1]; e++) {
-                        if (!neighbours[d].TryGetValue(graph.pathNodes[e], out List<int> list)) continue;
+                    for (int e = graph.PathNodeOffsets[path]; e < graph.PathNodeOffsets[path + 1]; e++) {
+                        if (!neighbours[d].TryGetValue(graph.PathNodes[e], out List<int> list)) continue;
 
                         foreach (int neighbour in list) {
                             ulong[] through = pathsThrough[neighbour];
@@ -121,7 +121,7 @@ namespace WFC.Core {
 
                     if (directional == null) continue;
 
-                    int from = graph.pathTerrainIds[path] * pathWords;
+                    int from = graph.PathTerrainIds[path] * pathWords;
                     for (int j = 0; j < pathWords; j++) support[row + j] &= directional[from + j];
                 }
             }
