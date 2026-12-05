@@ -7,7 +7,7 @@ namespace WFC.UI {
     public interface IMapTool {
         MapToolId Id { get; }
 
-        /// <summary>Whether the view should show the single-cell hover highlight.</summary>
+        /// <summary>Whether the ViewMode should show the single-cell hover highlight.</summary>
         bool ShowsHover { get; }
 
         void Activate();

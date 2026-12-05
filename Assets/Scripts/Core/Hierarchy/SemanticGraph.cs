@@ -3,20 +3,20 @@ using System.Linq;
 
 
 namespace WFC.Core {
-    /// <summary>A rooted DAG whose node IDs match their indices in <see cref="nodes"/>.</summary>
+    /// <summary>A rooted DAG whose node IDs match their indices in <see cref="Nodes"/>.</summary>
     public class SemanticGraph {
-        public readonly int rootId;
-        public readonly List<SemanticNode> nodes = new();
-        public readonly List<SemanticAdjacency> adjacencies = new();
+        public readonly int RootID;
+        public readonly List<SemanticNode> Nodes = new();
+        public readonly List<SemanticAdjacency> Adjacencies = new();
 
-        public SemanticGraph(int rootId) => this.rootId = rootId;
+        public SemanticGraph(int rootId) => this.RootID = rootId;
 
-        public bool IsLeaf(int nodeId) => nodes[nodeId].children.Count == 0;
+        public bool IsLeaf(int nodeId) => Nodes[nodeId].Children.Count == 0;
 
         /// <summary>Permits paths through <paramref name="neighborId"/> beside paths through <paramref name="sourceId"/> in all eight directions.</summary>
         public void AllowNeighbors(int sourceId, int neighborId) {
             for (int d = 0; d < Dirs.COUNT; d++)
-                adjacencies.Add(new SemanticAdjacency(sourceId, (Direction)d, neighborId));
+                Adjacencies.Add(new SemanticAdjacency(sourceId, (Direction)d, neighborId));
         }
 
         public HashSet<int> GetLeafIds(int nodeId) {
@@ -29,14 +29,14 @@ namespace WFC.Core {
         }
 
         public bool HasValidReferences() {
-            if (nodes == null || rootId < 0 || rootId >= nodes.Count) return false;
-            return nodes.All(node => !node.children.Any(edge => edge is not { childId: >= 0 } || edge.childId >= nodes.Count));
+            if (Nodes == null || RootID < 0 || RootID >= Nodes.Count) return false;
+            return Nodes.All(node => !node.Children.Any(edge => edge is not { ChildID: >= 0 } || edge.ChildID >= Nodes.Count));
         }
 
         public bool HasCycle() => !TryGetTopologicalOrder(out _);
 
         public bool AllNodesReachableFromRoot() =>
-            GetReachableIds(rootId).Count == nodes.Count;
+            GetReachableIds(RootID).Count == Nodes.Count;
 
         HashSet<int> GetReachableIds(int startNode) {
             HashSet<int> reachable = new() { startNode };
@@ -45,8 +45,8 @@ namespace WFC.Core {
 
             while (pending.Count > 0) {
                 foreach (SemanticEdge edge in
-                         nodes[pending.Pop()].children.Where(edge => reachable.Add(edge.childId))) {
-                    pending.Push(edge.childId);
+                         Nodes[pending.Pop()].Children.Where(edge => reachable.Add(edge.ChildID))) {
+                    pending.Push(edge.ChildID);
                 }
             }
 
@@ -55,12 +55,12 @@ namespace WFC.Core {
 
         // Kahn's algorithm emits parents before children. A cycle leaves some nodes unprocessed.
         internal bool TryGetTopologicalOrder(out int[] order) {
-            int nodeCount = nodes.Count;
+            int nodeCount = Nodes.Count;
             order = new int[nodeCount];
             int[] incoming = new int[nodeCount];
 
-            foreach (SemanticEdge edge in nodes.SelectMany(node => node.children)) {
-                incoming[edge.childId]++;
+            foreach (SemanticEdge edge in Nodes.SelectMany(node => node.Children)) {
+                incoming[edge.ChildID]++;
             }
 
             // Reuse the output array as a queue of nodes with no remaining parents.
@@ -70,8 +70,8 @@ namespace WFC.Core {
             }
 
             for (int read = 0; read < written; read++) {
-                foreach (SemanticEdge edge in nodes[order[read]].children.Where(edge => --incoming[edge.childId] == 0)) {
-                    order[written++] = edge.childId;
+                foreach (SemanticEdge edge in Nodes[order[read]].Children.Where(edge => --incoming[edge.ChildID] == 0)) {
+                    order[written++] = edge.ChildID;
                 }
             }
 

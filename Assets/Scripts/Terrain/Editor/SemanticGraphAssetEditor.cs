@@ -280,18 +280,18 @@ namespace WFC.Terrain.Editor {
 
                 SemanticNode node = new(i, terrainId);
                 if (entry.useBiomeCenter) {
-                    node.biomeCenter = entry.biomeCenter;
+                    node.BiomeCenter = entry.biomeCenter;
                 }
 
                 foreach (SemanticGraphAsset.Child child in entry.children) {
-                    node.children.Add(new SemanticEdge(child.nodeId, child.weight));
+                    node.Children.Add(new SemanticEdge(child.nodeId, child.weight));
                 }
 
-                graph.nodes.Add(node);
+                graph.Nodes.Add(node);
             }
 
             foreach (SemanticGraphAsset.Adjacency rule in g.adjacencies)
-                graph.adjacencies.Add(new SemanticAdjacency(rule.sourceId, rule.direction, rule.neighborId));
+                graph.Adjacencies.Add(new SemanticAdjacency(rule.sourceId, rule.direction, rule.neighborId));
 
             if (graph.HasCycle()) {
                 report.issues.Add(new Issue(true, "The graph contains a cycle."));
@@ -779,9 +779,9 @@ namespace WFC.Terrain.Editor {
                 int  source = _newSource, neighbor = _newNeighbor;
                 bool both   = _bothWays;
                 Defer("Add adjacency rule", () => {
-                    SemanticGraphEditing.AddRule(g, source, neighbor, SemanticGraphEditing.CARDINALS);
+                    SemanticGraphEditing.AddRule(g, source, neighbor, SemanticGraphEditing.ALL_DIRECTIONS);
                     if (both && source != neighbor) {
-                        SemanticGraphEditing.AddRule(g, neighbor, source, SemanticGraphEditing.CARDINALS);
+                        SemanticGraphEditing.AddRule(g, neighbor, source, SemanticGraphEditing.ALL_DIRECTIONS);
                     }
                 });
             }

@@ -12,16 +12,40 @@ namespace WFC.UI {
 
         readonly Dictionary<Vector2Int, SpriteRenderer> previews = new();
 
+        // 1x1 world-unit white sprite, tinted for tiles without a sprite
+        static Sprite swatch;
+
+        static Sprite Swatch {
+            get {
+                if (!swatch) {
+                    Texture2D tex = Texture2D.whiteTexture;
+
+                    swatch = Sprite.Create(
+                        tex,
+                        new Rect(0, 0, tex.width, tex.height),
+                        new Vector2(0.5f, 0.5f),
+                        tex.width
+                    );
+                }
+
+                return swatch;
+            }
+        }
+
         public int PendingEditCount => previews.Count;
         public bool HasPendingEdits => previews.Count > 0;
 
-        public void ShowPreview(Vector2Int cell, TerrainDef terrain) {
-            if (!terrain)
+        public void ShowPreview(Vector2Int cell, SemanticTile tile) {
+            TerrainGrid grid = generator.Grid;
+
+            if (tile == null || grid == null)
                 return;
 
             // reuse the preview if the cell was already painted
             if (!previews.TryGetValue(cell, out SpriteRenderer renderer)) {
-                GameObject preview = new($"Preview_{cell.x}_{cell.y}");
+                GameObject preview = new GameObject(
+                    $"Preview_{cell.x}_{cell.y}"
+                );
 
                 preview.transform.SetParent(previewContainer);
 
@@ -31,42 +55,30 @@ namespace WFC.UI {
                 previews.Add(cell, renderer);
             }
 
-            renderer.sprite = null;
+            // terrain sprite if there is one, otherwise a flat colour swatch
+            bool hasSprite = tile.Sprite != null;
 
-            if (terrain.baseVariants != null) {
-                foreach (Sprite sprite in terrain.baseVariants) {
-                    if (!sprite) continue;
-                    renderer.sprite = sprite;
-                    break;
-                }
-            }
-
-            renderer.color = Color.white;
-
-            Vector3 localPosition = new(
-                cell.x * generator.cellSize,
-                cell.y * generator.cellSize,
-                -0.02f
-            );
+            renderer.sprite = hasSprite ? tile.Sprite : Swatch;
+            renderer.color  = hasSprite ? Color.white : tile.Color;
 
             renderer.transform.position =
-                generator.transform.TransformPoint(localPosition);
+                generator.transform.TransformPoint(grid.CellToLocal(cell, -0.02f));
 
             // scale the sprite to fit one cell
-            if (!renderer.sprite) return;
             Vector2 spriteSize = renderer.sprite.bounds.size;
 
             renderer.transform.localScale = new Vector3(
-                generator.cellSize / spriteSize.x,
-                generator.cellSize / spriteSize.y,
+                grid.CellSize / spriteSize.x,
+                grid.CellSize / spriteSize.y,
                 1f
             );
         }
 
         public void RemovePreview(Vector2Int cell) {
-            if (!previews.TryGetValue(cell, out SpriteRenderer renderer)) return;
-            Destroy(renderer.gameObject);
-            previews.Remove(cell);
+            if (previews.TryGetValue(cell, out SpriteRenderer renderer)) {
+                Destroy(renderer.gameObject);
+                previews.Remove(cell);
+            }
         }
 
         public void ClearPreviews() {

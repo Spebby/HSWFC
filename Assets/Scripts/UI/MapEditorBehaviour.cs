@@ -1,12 +1,11 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using WFC.Terrain;
 
 
 namespace WFC.UI {
-    /// <summary>Composition root + Unity input adapter. Everything else is plain C# or view-only.</summary>
+    /// <summary>Composition root + Unity input adapter. Everything else is plain C# or ViewMode-only.</summary>
     public class MapEditorBehaviour : MonoBehaviour {
         [Header("References")] [SerializeField]
         WFCTerrainGenerator generator;
@@ -17,23 +16,23 @@ namespace WFC.UI {
 
         [SerializeField] MapToolId startingTool = MapToolId.Paint;
 
-        MapEditorContext ctx;
-        MapPointerInput pointer;
-        MapToolController tools;
+        MapEditorContext _ctx;
+        MapPointerInput _pointer;
+        MapToolController _tools;
 
         void Start() {
-            ctx = new MapEditorContext(generator, tilePalette);
-            pointer = new MapPointerInput(generator, mapCamera);
-            tools   = new MapToolController();
+            _ctx = new MapEditorContext(generator, tilePalette);
+            _pointer = new MapPointerInput(generator, mapCamera);
+            _tools   = new MapToolController();
 
-            tools.Register(new PaintTool(ctx));
-            tools.Register(new LassoTool(ctx));
-            tools.Select(startingTool);
+            _tools.Register(new PaintTool(_ctx));
+            _tools.Register(new LassoTool(_ctx));
+            _tools.Select(startingTool);
 
-            view.Bind(ctx, tools);
+            view.Bind(_ctx, _tools);
         }
 
-        void OnDestroy() => ctx?.Dispose();
+        void OnDestroy() => _ctx?.Dispose();
 
         void Update() {
             Mouse mouse = Mouse.current;
@@ -43,15 +42,13 @@ namespace WFC.UI {
                 return;
             }
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                tools.Cancel();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) _tools.Cancel();
 
-            bool overUI = EventSystem.current != null &&
-                          EventSystem.current.IsPointerOverGameObject();
+            bool overUI = EventSystem.current && EventSystem.current.IsPointerOverGameObject();
 
-            ButtonControl left = mouse.leftButton;
+            var left = mouse.leftButton;
 
-            PointerSample sample = pointer.Sample(
+            PointerSample sample = _pointer.Sample(
                 mouse.position.ReadValue(),
                 left.wasPressedThisFrame,
                 left.isPressed,
@@ -59,36 +56,39 @@ namespace WFC.UI {
                 overUI
             );
 
-            tools.Dispatch(sample);
+            _tools.Dispatch(sample);
 
-            if (tools.Active != null && tools.Active.ShowsHover && sample.InsideMap && !sample.OverUI)
+            if (_tools.Active is { ShowsHover: true } && sample is { InsideMap: true, OverUI: false }) {
                 view.SetHover(sample.Cell);
-            else
+            } else {
                 view.SetHover(null);
+            }
         }
 
         // ---- Hooked up to UI buttons (same names MapPainter used) ----
 
-        public void SelectPaintTool() => tools.Select(MapToolId.Paint);
-        public void SelectLassoTool() => tools.Select(MapToolId.Lasso);
+        public void SelectPaintTool() => _tools.Select(MapToolId.Paint);
+        public void SelectLassoTool() => _tools.Select(MapToolId.Lasso);
 
         public void FillSelection() {
-            if (!ctx.Lasso.HasSelection || !ctx.SelectedTerrain) return;
+            if (!_ctx.Lasso.HasSelection || _ctx.SelectedTile == null) return;
 
-            foreach (Vector2Int cell in ctx.Lasso.SelectedCells)
-                ctx.TryPaint(cell);
+            foreach (Vector2Int cell in _ctx.Lasso.SelectedCells) {
+                _ctx.TryPaint(cell);
+            }
 
-            ctx.Lasso.Clear();
+            _ctx.Lasso.Clear();
         }
 
         public void Regenerate() {
-            if (!ctx.Pending.Any) return;
+            if (!_ctx.Pending.Any) return;
 
             // On success the generator's Generated event clears pending edits + selection.
             generator.Generate();
 
-            if (!generator.LastGenerationSucceeded)
+            if (!generator.LastGenerationSucceeded) {
                 view.ShowMessage("Generation failed. Try editing your tiles.");
+            }
         }
     }
 }

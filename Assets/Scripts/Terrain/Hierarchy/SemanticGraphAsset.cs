@@ -75,16 +75,16 @@ namespace WFC.Terrain {
                 }
 
                 var node                                   = new SemanticNode(nodeId, terrainId);
-                if (entry.useBiomeCenter) node.biomeCenter = entry.biomeCenter;
+                if (entry.useBiomeCenter) node.BiomeCenter = entry.biomeCenter;
                 foreach (Child child in entry.children) {
                     if (child == null) throw new InvalidOperationException($"Semantic node {nodeId} has a missing child entry.");
-                    node.children.Add(new SemanticEdge(child.nodeId, child.weight));
+                    node.Children.Add(new SemanticEdge(child.nodeId, child.weight));
                 }
-                graph.nodes.Add(node);
+                graph.Nodes.Add(node);
             }
 
             foreach (Adjacency adjacency in adjacencies) {
-                graph.adjacencies.Add(new SemanticAdjacency(adjacency.sourceId, adjacency.direction, adjacency.neighborId));
+                graph.Adjacencies.Add(new SemanticAdjacency(adjacency.sourceId, adjacency.direction, adjacency.neighborId));
             }
 
             return SemanticGraphCompiler.Compile(graph, terrains.Count);

@@ -29,7 +29,7 @@ namespace WFC.Terrain {
         public void Render(TerrainRenderContext ctx) {
             _ctx     = ctx;
             _batches = new Dictionary<BatchKey, MeshBatch>();
-            _chunksX = (ctx.width + _chunkSize - 1) / _chunkSize;
+            _chunksX = (ctx.Width + _chunkSize - 1) / _chunkSize;
 
             TerrainRenderTraversal.Render(ctx, this);
             BuildMeshes();
@@ -45,12 +45,12 @@ namespace WFC.Terrain {
             Vector2   size    = sp.rect.size / ppu;
             Vector2   pivot   = sp.pivot / ppu;
 
-            float scaleX = _ctx.cellSize / size.x;
-            float scaleY = _ctx.cellSize / size.y;
+            float scaleX = _ctx.CellSize / size.x;
+            float scaleY = _ctx.CellSize / size.y;
 
             Vector3 position = new(
-                x * _ctx.cellSize + (pivot.x - size.x * 0.5f) * scaleX,
-                y * _ctx.cellSize + (pivot.y - size.y * 0.5f) * scaleY,
+                x * _ctx.CellSize + (pivot.x - size.x * 0.5f) * scaleX,
+                y * _ctx.CellSize + (pivot.y - size.y * 0.5f) * scaleY,
                 0f
             );
 
@@ -82,9 +82,9 @@ namespace WFC.Terrain {
         public void AddFlat(Color color, int x, int y, int order) {
             MeshBatch batch = GetBatch(Texture2D.whiteTexture, x, y, order);
 
-            float half = _ctx.cellSize * 0.5f;
-            float px   = x * _ctx.cellSize;
-            float py   = y * _ctx.cellSize;
+            float half = _ctx.CellSize * 0.5f;
+            float px   = x * _ctx.CellSize;
+            float py   = y * _ctx.CellSize;
 
             int first = batch.vertices.Count;
 
@@ -164,7 +164,7 @@ namespace WFC.Terrain {
                 _meshes.Add(mesh);
 
                 var go = new GameObject($"Chunk - Order {batch.order}");
-                go.transform.SetParent(_ctx.root, false);
+                go.transform.SetParent(_ctx.Root, false);
 
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
 
