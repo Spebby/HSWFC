@@ -6,49 +6,49 @@ using WFC.Core;
 namespace WFC.Terrain {
     static class TerrainRenderTraversal {
         public static void Render(TerrainRenderContext ctx, ITerrainSpriteSink sink) {
-            for (int y = 0; y < ctx.height; y++) {
-                for (int x = 0; x < ctx.width; x++) {
+            for (int y = 0; y < ctx.Height; y++) {
+                for (int x = 0; x < ctx.Width; x++) {
                     int t = ctx.TerrainAt(x, y);
 
-                    switch (ctx.view) {
-                        case WFCTerrainGenerator.View.Logic:
-                            sink.AddFlat(ctx.terrain.defs[t].debugColor, x, y, 0);
+                    switch (ctx.ViewMode) {
+                        case WFCTerrainGenerator.ViewMode.Logic:
+                            sink.AddFlat(ctx.SemanticColorAt(y * ctx.Width + x), x, y, 0);
                             continue;
 
-                        case WFCTerrainGenerator.View.Regions: {
-                            float noise = ctx.regionNoise[y * ctx.width + x];
+                        case WFCTerrainGenerator.ViewMode.Regions: {
+                            float noise = ctx.RegionNoise[y * ctx.Width + x];
                             sink.AddFlat(new Color(noise, noise, noise), x, y, 0);
                             continue;
                         }
 
-                        case WFCTerrainGenerator.View.Final:
+                        case WFCTerrainGenerator.ViewMode.Final:
                             break;
 
                         default:
                             throw new ArgumentOutOfRangeException();
                     }
 
-                    Sprite sp = Pick(ctx.terrain.baseVariants[t], x, y, 1);
+                    Sprite sp = Pick(ctx.Terrain.BaseVariants[t], x, y, 1);
                     if (sp) sink.AddSprite(sp, x, y, 0, 0);
-                    else sink.AddFlat(ctx.terrain.defs[t].debugColor, x, y, 0);
+                    else sink.AddFlat(ctx.Terrain.Defs[t].debugColor, x, y, 0);
                 }
             }
 
-            if (ctx.view == WFCTerrainGenerator.View.Final && ctx.overlays) {
+            if (ctx.ViewMode == WFCTerrainGenerator.ViewMode.Final && ctx.Overlays) {
                 RenderOverlays(ctx, sink);
             }
         }
 
         // The mask of overlay tile o around a cell has bit d set when the neighbour in direction d is o.
         static void RenderOverlays(TerrainRenderContext ctx, ITerrainSpriteSink sink) {
-            for (int y = 0; y < ctx.height; y++) {
-                for (int x = 0; x < ctx.width; x++) {
+            for (int y = 0; y < ctx.Height; y++) {
+                for (int x = 0; x < ctx.Width; x++) {
                     int t = ctx.TerrainAt(x, y);
 
-                    for (int o = 0; o < ctx.terrain.count; o++) {
-                        if (((ctx.terrain.overlayTargets[o] >> t) & 1UL) == 0) continue;
+                    for (int o = 0; o < ctx.Terrain.Count; o++) {
+                        if (((ctx.Terrain.OverlayTargets[o] >> t) & 1UL) == 0) continue;
                         int mask = 0;
-                        for (int d = 0; d < Dirs.Count; d++) {
+                        for (int d = 0; d < Dirs.COUNT; d++) {
                             Direction dir = (Direction)d;
                             if (ctx.TerrainAt(x + Dirs.Dx(dir), y + Dirs.Dy(dir)) != o) continue;
                             mask |= 1 << d;
@@ -56,8 +56,8 @@ namespace WFC.Terrain {
 
                         if (mask == 0) continue;
 
-                        int      order   = 1 + ctx.terrain.overlayRank[o];
-                        Sprite[] sprites = ctx.terrain.overlayByMask[o][mask];
+                        int      order   = 1 + ctx.Terrain.OverlayRank[o];
+                        Sprite[] sprites = ctx.Terrain.OverlayByMask[o][mask];
 
                         for (int layer = 0; layer < sprites.Length; layer++) {
                             sink.AddSprite(sprites[layer], x, y, order, layer + 1);

@@ -1,0 +1,451 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fef3fa23911d56b4e84f0e975dc5d73a, type: 3}
+  m_Name: SemanticGraph
+  m_EditorClassIdentifier: Terrain::WFC.Terrain.SemanticGraphAsset
+  rootId: 0
+  nodes:
+  - name: Root
+    terrain: {fileID: 0}
+    overridePreviewColor: 1
+    previewColor: {r: 0.392, g: 0.42, b: 0.471, a: 1}
+    useBiomeCenter: 0
+    biomeCenter: 0
+    children:
+    - nodeId: 1
+      weight: 1
+    - nodeId: 2
+      weight: 1
+  - name: Land
+    terrain: {fileID: 0}
+    overridePreviewColor: 1
+    previewColor: {r: 0.8862745, g: 0.32079923, b: 0.786723, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 0.75
+    children:
+    - nodeId: 3
+      weight: 4
+    - nodeId: 4
+      weight: 1
+    - nodeId: 7
+      weight: 4
+  - name: Shore
+    terrain: {fileID: 0}
+    overridePreviewColor: 1
+    previewColor: {r: 1, g: 0.6018832, b: 0, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 0.25
+    children:
+    - nodeId: 4
+      weight: 1
+    - nodeId: 5
+      weight: 6
+    - nodeId: 6
+      weight: 2
+  - name: Grass
+    terrain: {fileID: 11400000, guid: 14931abbd8d21902f974d4bf3b67e759, type: 2}
+    overridePreviewColor: 0
+    previewColor: {r: 0.345, g: 0.655, b: 0.333, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 0.75
+    children: []
+  - name: Dirt
+    terrain: {fileID: 11400000, guid: 44358bc666a0a0f0a9cc9b678efb1c78, type: 2}
+    overridePreviewColor: 0
+    previewColor: {r: 0.627, g: 0.408, b: 0.306, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 0.5
+    children: []
+  - name: Water
+    terrain: {fileID: 11400000, guid: ae911da95e91278c1bb54931e60dd584, type: 2}
+    overridePreviewColor: 0
+    previewColor: {r: 0.192, g: 0.608, b: 0.788, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 0
+    children: []
+  - name: Sand
+    terrain: {fileID: 11400000, guid: c0d6f40b75dd474e8a7a0c81f4ea0df0, type: 2}
+    overridePreviewColor: 0
+    previewColor: {r: 1, g: 1, b: 1, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 0.5
+    children: []
+  - name: Desert
+    terrain: {fileID: 0}
+    overridePreviewColor: 1
+    previewColor: {r: 0.764151, g: 0.40730688, b: 0.43172994, a: 1}
+    useBiomeCenter: 1
+    biomeCenter: 1
+    children:
+    - nodeId: 6
+      weight: 1
+  adjacencies:
+  - sourceId: 3
+    direction: 0
+    neighborId: 4
+  - sourceId: 3
+    direction: 1
+    neighborId: 4
+  - sourceId: 3
+    direction: 2
+    neighborId: 4
+  - sourceId: 3
+    direction: 3
+    neighborId: 4
+  - sourceId: 3
+    direction: 4
+    neighborId: 4
+  - sourceId: 3
+    direction: 5
+    neighborId: 4
+  - sourceId: 3
+    direction: 6
+    neighborId: 4
+  - sourceId: 3
+    direction: 7
+    neighborId: 4
+  - sourceId: 4
+    direction: 0
+    neighborId: 3
+  - sourceId: 4
+    direction: 1
+    neighborId: 3
+  - sourceId: 4
+    direction: 2
+    neighborId: 3
+  - sourceId: 4
+    direction: 3
+    neighborId: 3
+  - sourceId: 4
+    direction: 4
+    neighborId: 3
+  - sourceId: 4
+    direction: 5
+    neighborId: 3
+  - sourceId: 4
+    direction: 6
+    neighborId: 3
+  - sourceId: 4
+    direction: 7
+    neighborId: 3
+  - sourceId: 4
+    direction: 0
+    neighborId: 5
+  - sourceId: 4
+    direction: 1
+    neighborId: 5
+  - sourceId: 4
+    direction: 2
+    neighborId: 5
+  - sourceId: 4
+    direction: 3
+    neighborId: 5
+  - sourceId: 4
+    direction: 4
+    neighborId: 5
+  - sourceId: 4
+    direction: 5
+    neighborId: 5
+  - sourceId: 4
+    direction: 6
+    neighborId: 5
+  - sourceId: 4
+    direction: 7
+    neighborId: 5
+  - sourceId: 5
+    direction: 0
+    neighborId: 4
+  - sourceId: 5
+    direction: 1
+    neighborId: 4
+  - sourceId: 5
+    direction: 2
+    neighborId: 4
+  - sourceId: 5
+    direction: 3
+    neighborId: 4
+  - sourceId: 5
+    direction: 4
+    neighborId: 4
+  - sourceId: 5
+    direction: 5
+    neighborId: 4
+  - sourceId: 5
+    direction: 6
+    neighborId: 4
+  - sourceId: 5
+    direction: 7
+    neighborId: 4
+  - sourceId: 6
+    direction: 0
+    neighborId: 4
+  - sourceId: 6
+    direction: 1
+    neighborId: 4
+  - sourceId: 6
+    direction: 2
+    neighborId: 4
+  - sourceId: 6
+    direction: 3
+    neighborId: 4
+  - sourceId: 6
+    direction: 4
+    neighborId: 4
+  - sourceId: 6
+    direction: 5
+    neighborId: 4
+  - sourceId: 6
+    direction: 6
+    neighborId: 4
+  - sourceId: 6
+    direction: 7
+    neighborId: 4
+  - sourceId: 4
+    direction: 0
+    neighborId: 6
+  - sourceId: 4
+    direction: 1
+    neighborId: 6
+  - sourceId: 4
+    direction: 2
+    neighborId: 6
+  - sourceId: 4
+    direction: 3
+    neighborId: 6
+  - sourceId: 4
+    direction: 4
+    neighborId: 6
+  - sourceId: 4
+    direction: 5
+    neighborId: 6
+  - sourceId: 4
+    direction: 6
+    neighborId: 6
+  - sourceId: 4
+    direction: 7
+    neighborId: 6
+  - sourceId: 5
+    direction: 0
+    neighborId: 2
+  - sourceId: 5
+    direction: 1
+    neighborId: 2
+  - sourceId: 5
+    direction: 2
+    neighborId: 2
+  - sourceId: 5
+    direction: 3
+    neighborId: 2
+  - sourceId: 5
+    direction: 4
+    neighborId: 2
+  - sourceId: 5
+    direction: 5
+    neighborId: 2
+  - sourceId: 5
+    direction: 6
+    neighborId: 2
+  - sourceId: 5
+    direction: 7
+    neighborId: 2
+  - sourceId: 6
+    direction: 0
+    neighborId: 2
+  - sourceId: 6
+    direction: 1
+    neighborId: 2
+  - sourceId: 6
+    direction: 2
+    neighborId: 2
+  - sourceId: 6
+    direction: 3
+    neighborId: 2
+  - sourceId: 6
+    direction: 4
+    neighborId: 2
+  - sourceId: 6
+    direction: 5
+    neighborId: 2
+  - sourceId: 6
+    direction: 6
+    neighborId: 2
+  - sourceId: 6
+    direction: 7
+    neighborId: 2
+  - sourceId: 1
+    direction: 0
+    neighborId: 2
+  - sourceId: 1
+    direction: 1
+    neighborId: 2
+  - sourceId: 1
+    direction: 2
+    neighborId: 2
+  - sourceId: 1
+    direction: 3
+    neighborId: 2
+  - sourceId: 1
+    direction: 4
+    neighborId: 2
+  - sourceId: 1
+    direction: 5
+    neighborId: 2
+  - sourceId: 1
+    direction: 6
+    neighborId: 2
+  - sourceId: 1
+    direction: 7
+    neighborId: 2
+  - sourceId: 2
+    direction: 0
+    neighborId: 1
+  - sourceId: 2
+    direction: 1
+    neighborId: 1
+  - sourceId: 2
+    direction: 2
+    neighborId: 1
+  - sourceId: 2
+    direction: 3
+    neighborId: 1
+  - sourceId: 2
+    direction: 4
+    neighborId: 1
+  - sourceId: 2
+    direction: 5
+    neighborId: 1
+  - sourceId: 2
+    direction: 6
+    neighborId: 1
+  - sourceId: 2
+    direction: 7
+    neighborId: 1
+  - sourceId: 1
+    direction: 0
+    neighborId: 7
+  - sourceId: 1
+    direction: 1
+    neighborId: 7
+  - sourceId: 1
+    direction: 2
+    neighborId: 7
+  - sourceId: 1
+    direction: 3
+    neighborId: 7
+  - sourceId: 1
+    direction: 4
+    neighborId: 7
+  - sourceId: 1
+    direction: 5
+    neighborId: 7
+  - sourceId: 1
+    direction: 6
+    neighborId: 7
+  - sourceId: 1
+    direction: 7
+    neighborId: 7
+  - sourceId: 7
+    direction: 0
+    neighborId: 1
+  - sourceId: 7
+    direction: 1
+    neighborId: 1
+  - sourceId: 7
+    direction: 2
+    neighborId: 1
+  - sourceId: 7
+    direction: 3
+    neighborId: 1
+  - sourceId: 7
+    direction: 4
+    neighborId: 1
+  - sourceId: 7
+    direction: 5
+    neighborId: 1
+  - sourceId: 7
+    direction: 6
+    neighborId: 1
+  - sourceId: 7
+    direction: 7
+    neighborId: 1
+  - sourceId: 3
+    direction: 0
+    neighborId: 3
+  - sourceId: 3
+    direction: 1
+    neighborId: 3
+  - sourceId: 3
+    direction: 2
+    neighborId: 3
+  - sourceId: 3
+    direction: 3
+    neighborId: 3
+  - sourceId: 3
+    direction: 4
+    neighborId: 3
+  - sourceId: 3
+    direction: 5
+    neighborId: 3
+  - sourceId: 3
+    direction: 6
+    neighborId: 3
+  - sourceId: 3
+    direction: 7
+    neighborId: 3
+  - sourceId: 2
+    direction: 0
+    neighborId: 2
+  - sourceId: 2
+    direction: 1
+    neighborId: 2
+  - sourceId: 2
+    direction: 2
+    neighborId: 2
+  - sourceId: 2
+    direction: 3
+    neighborId: 2
+  - sourceId: 2
+    direction: 4
+    neighborId: 2
+  - sourceId: 2
+    direction: 5
+    neighborId: 2
+  - sourceId: 2
+    direction: 6
+    neighborId: 2
+  - sourceId: 2
+    direction: 7
+    neighborId: 2
+  - sourceId: 7
+    direction: 0
+    neighborId: 7
+  - sourceId: 7
+    direction: 1
+    neighborId: 7
+  - sourceId: 7
+    direction: 2
+    neighborId: 7
+  - sourceId: 7
+    direction: 3
+    neighborId: 7
+  - sourceId: 7
+    direction: 4
+    neighborId: 7
+  - sourceId: 7
+    direction: 5
+    neighborId: 7
+  - sourceId: 7
+    direction: 6
+    neighborId: 7
+  - sourceId: 7
+    direction: 7
+    neighborId: 7
