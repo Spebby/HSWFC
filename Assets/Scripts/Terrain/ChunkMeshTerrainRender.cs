@@ -11,7 +11,7 @@ namespace WFC.Terrain {
     /// Custom Chunk Mesh generator for the terrain renderer. Definitely overkill, but runs very well
     /// and decently simple.
     /// </summary>
-    public sealed class ChunkMeshTerrainRenderer : ITerrainRenderer, ITerrainSpriteSink {
+     sealed class ChunkMeshTerrainRenderer : ITerrainRenderer, ITerrainSpriteSink {
         readonly Material _material;
         readonly int _chunkSize;
         readonly List<Mesh> _meshes = new();

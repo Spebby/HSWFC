@@ -36,12 +36,12 @@ namespace WFC.Terrain {
         public TerrainRenderContext(WFCTerrainGenerator generator, Transform root) {
             this.root   = root;
             terrain     = generator.ct;
-            layout      = generator.Layout;
+            layout      = generator.Grid.Layout;
             regionNoise = generator.regionNoise;
 
-            width    = generator.width;
-            height   = generator.height;
-            cellSize = generator.cellSize;
+            width    = generator.Grid.Width;
+            height   = generator.Grid.Height;
+            cellSize = generator.Grid.CellSize;
             view     = generator.view;
             overlays = generator.overlays;
             if (view == WFCTerrainGenerator.View.Logic)
