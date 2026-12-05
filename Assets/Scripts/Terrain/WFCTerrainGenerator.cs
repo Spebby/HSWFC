@@ -217,8 +217,18 @@ namespace WFC.Terrain {
         void OnGUI() {
             if (View != ViewMode.Logic || Layout == null || _semanticPaths == null) return;
 
-            int legendRows = Math.Min(_visibleSemanticNodes.Count, 9);
-            GUILayout.BeginArea(new Rect(12, 12, 245, 55 + 23 * legendRows), GUI.skin.box);
+            int   legendRows = Math.Min(_visibleSemanticNodes.Count, 9);
+            float width      = 245;
+            float height     = 55 + 23 * legendRows;
+            Rect  cameraRect = Camera.main.pixelRect;
+
+            GUILayout.BeginArea(new Rect(
+                                    cameraRect.xMax - width - 12,
+                                    cameraRect.yMin + 12,
+                                    width,
+                                    height
+                                ), GUI.skin.box);
+
             GUILayout.Label($"Collapse paths · step {_semanticStep} of {_lastSemanticStep}");
             GUILayout.BeginHorizontal();
             bool wasEnabled = GUI.enabled;
@@ -269,16 +279,6 @@ namespace WFC.Terrain {
             }
 
             return nodes;
-
-            void SetStartingNode(Vector2Int cell, int nodeId) {
-                if (nodeId < 0 || nodeId >= graph.NodeCount)
-                    throw new InvalidOperationException($"Semantic cell {cell} refers to unknown node {nodeId}.");
-
-                int index = cell.y * width + cell.x;
-                if (nodes[index] != -1 && nodes[index] != nodeId)
-                    throw new InvalidOperationException($"Semantic cell {cell} has two different starting nodes.");
-                nodes[index] = nodeId;
-            }
         }
 
         #region Rendering
