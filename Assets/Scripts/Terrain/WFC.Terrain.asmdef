@@ -1,7 +1,11 @@
 {
     "name": "Terrain",
     "rootNamespace": "WFC",
-    "references": [ "Core", "Burst","Unity.Mathematics" ],
+    "references": [
+        "Core",
+        "Burst",
+        "Unity.Mathematics"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": true,
