@@ -3,12 +3,11 @@ using UnityEngine;
 
 namespace WFC.UI {
     public sealed class PaintTool : IMapTool {
-        readonly MapEditorContext ctx;
+        readonly MapEditorContext _ctx;
+        bool _painting;
+        Vector2Int? _lastPainted;
 
-        bool painting;
-        Vector2Int? lastPainted;
-
-        public PaintTool(MapEditorContext ctx) => this.ctx = ctx;
+        public PaintTool(MapEditorContext ctx) => _ctx = ctx;
 
         public MapToolId Id => MapToolId.Paint;
         public bool ShowsHover => true;
@@ -16,33 +15,33 @@ namespace WFC.UI {
         public void Activate() { }
 
         public void Deactivate() {
-            painting    = false;
-            lastPainted = null;
+            _painting    = false;
+            _lastPainted = null;
         }
 
         public void Cancel() { }
 
         public void OnPointer(in PointerSample p) {
             // A stroke only starts if the press began outside the UI.
-            if (p.Pressed) painting = !p.OverUI;
+            if (p.Pressed) _painting = !p.OverUI;
 
             if (!p.Held) {
-                painting    = false;
-                lastPainted = null;
+                _painting    = false;
+                _lastPainted = null;
                 return;
             }
 
-            if (!painting || p.OverUI) return;
+            if (!_painting || p.OverUI) return;
 
             if (!p.InsideMap) {
-                lastPainted = null;
+                _lastPainted = null;
                 return;
             }
 
-            if (lastPainted == p.Cell) return;
+            if (_lastPainted == p.Cell) return;
 
-            ctx.TryPaint(p.Cell);
-            lastPainted = p.Cell;
+            _ctx.TryPaint(p.Cell);
+            _lastPainted = p.Cell;
         }
     }
 }

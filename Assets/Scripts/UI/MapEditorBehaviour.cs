@@ -26,6 +26,7 @@ namespace WFC.UI {
             _tools   = new MapToolController();
 
             _tools.Register(new PaintTool(_ctx));
+            _tools.Register(new RectangleTool(_ctx));
             _tools.Register(new LassoTool(_ctx));
             _tools.Select(startingTool);
 
@@ -68,16 +69,17 @@ namespace WFC.UI {
         // ---- Hooked up to UI buttons (same names MapPainter used) ----
 
         public void SelectPaintTool() => _tools.Select(MapToolId.Paint);
+        public void SelectRectangleTool() => _tools.Select(MapToolId.Rectangle);
         public void SelectLassoTool() => _tools.Select(MapToolId.Lasso);
 
         public void FillSelection() {
-            if (!_ctx.Lasso.HasSelection || _ctx.SelectedTile == null) return;
+            if (!_ctx.Polygon.HasSelection || _ctx.SelectedTile == null) return;
 
-            foreach (Vector2Int cell in _ctx.Lasso.SelectedCells) {
+            foreach (Vector2Int cell in _ctx.Polygon.SelectedCells) {
                 _ctx.TryPaint(cell);
             }
 
-            _ctx.Lasso.Clear();
+            _ctx.Polygon.Clear();
         }
 
         public void Regenerate() {

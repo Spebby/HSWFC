@@ -1,6 +1,7 @@
 namespace WFC.UI {
     public enum MapToolId {
         Paint,
+        Rectangle,
         Lasso
     }
 

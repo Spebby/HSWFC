@@ -5,17 +5,17 @@ using WFC.Terrain;
 
 
 namespace WFC.UI {
-    /// <summary>Pure lasso model: polygon points + enclosed cells. Rendering lives in MapEditorView.</summary>
-    public sealed class LassoSelection {
+    /// <summary>polygon points + enclosed cells. Rendering lives in MapEditorView.</summary>
+    public sealed class PolygonSelection {
         const float MIN_POINT_SPACING = 0.15f;
 
-        readonly List<Vector2> points = new();
-        readonly HashSet<Vector2Int> selectedCells = new();
+        readonly List<Vector2> _points = new();
+        readonly HashSet<Vector2Int> _selectedCells = new();
 
-        public IReadOnlyList<Vector2> Points => points;
-        public IReadOnlyCollection<Vector2Int> SelectedCells => selectedCells;
+        public IReadOnlyList<Vector2> Points => _points;
+        public IReadOnlyCollection<Vector2Int> SelectedCells => _selectedCells;
         public bool IsSelecting { get; private set; }
-        public bool HasSelection => selectedCells.Count > 0;
+        public bool HasSelection => _selectedCells.Count > 0;
 
         public event Action PointsChanged;
         public event Action SelectionChanged;
@@ -26,14 +26,23 @@ namespace WFC.UI {
             AddPoint(point);
         }
 
+        public void SetPolygon(IReadOnlyList<Vector2> polygon) {
+            Clear();
+            IsSelecting = true;
+
+            _points.AddRange(polygon);
+            PointsChanged?.Invoke();
+        }
+
+
         public void AddPoint(Vector2 point) {
             if (!IsSelecting) return;
 
-            if (points.Count > 0 &&
-                Vector2.Distance(points[points.Count - 1], point) < MIN_POINT_SPACING)
+            if (_points.Count > 0 &&
+                Vector2.Distance(_points[_points.Count - 1], point) < MIN_POINT_SPACING)
                 return;
 
-            points.Add(point);
+            _points.Add(point);
             PointsChanged?.Invoke();
         }
 
@@ -42,7 +51,7 @@ namespace WFC.UI {
 
             IsSelecting = false;
 
-            if (points.Count < 3 || grid == null) {
+            if (_points.Count < 3 || grid == null) {
                 Clear();
                 return;
             }
@@ -54,11 +63,11 @@ namespace WFC.UI {
         }
 
         public void Clear() {
-            bool hadContent = points.Count > 0 || selectedCells.Count > 0;
+            bool hadContent = _points.Count > 0 || _selectedCells.Count > 0;
 
             IsSelecting = false;
-            points.Clear();
-            selectedCells.Clear();
+            _points.Clear();
+            _selectedCells.Clear();
 
             if (!hadContent) return;
 
@@ -67,11 +76,11 @@ namespace WFC.UI {
         }
 
         void CalculateSelectedCells(TerrainGrid grid) {
-            selectedCells.Clear();
+            _selectedCells.Clear();
 
             // Only test cells inside the polygon's bounding box.
-            Vector2 min = points[0], max = points[0];
-            foreach (Vector2 p in points) {
+            Vector2 min = _points[0], max = _points[0];
+            foreach (Vector2 p in _points) {
                 min = Vector2.Min(min, p);
                 max = Vector2.Max(max, p);
             }
@@ -84,7 +93,7 @@ namespace WFC.UI {
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++) {
                     if (IsInsidePolygon(new Vector2(x, y)))
-                        selectedCells.Add(new Vector2Int(x, y));
+                        _selectedCells.Add(new Vector2Int(x, y));
                 }
         }
 
@@ -92,9 +101,9 @@ namespace WFC.UI {
         bool IsInsidePolygon(Vector2 point) {
             bool inside = false;
 
-            for (int i = 0, j = points.Count - 1; i < points.Count; j = i++) {
-                Vector2 a = points[i];
-                Vector2 b = points[j];
+            for (int i = 0, j = _points.Count - 1; i < _points.Count; j = i++) {
+                Vector2 a = _points[i];
+                Vector2 b = _points[j];
 
                 if ((a.y > point.y) != (b.y > point.y) &&
                     point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) {

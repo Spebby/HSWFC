@@ -6,7 +6,7 @@ using WFC.Terrain;
 
 
 namespace WFC.UI {
-    /// <summary>Renders editor state: hover cell, lasso outline/highlights, pending previews, HUD. Holds no logic.</summary>
+    /// <summary>Renders editor state: hover cell, polygon outline/highlights, pending previews, HUD. Holds no logic.</summary>
     public class MapEditorView : MonoBehaviour
     {
         [Header("References")]
@@ -23,7 +23,7 @@ namespace WFC.UI {
         [SerializeField] TMP_Text pendingEditsLabel;
         [SerializeField] Button applyChangesButton;
 
-        [Header("Lasso")]
+        [Header("Polygon")]
         [SerializeField]
         LineRenderer outline;
         [SerializeField] GameObject highlightPrefab;
@@ -48,15 +48,15 @@ namespace WFC.UI {
             ctx   = context;
             tools = toolController;
 
-            ctx.Lasso.PointsChanged    += OnLassoPointsChanged;
-            ctx.Lasso.SelectionChanged += OnLassoSelectionChanged;
+            ctx.Polygon.PointsChanged    += OnPolygonPointsChanged;
+            ctx.Polygon.SelectionChanged += OnPolygonSelectionChanged;
             ctx.Pending.EditSet        += OnEditSet;
             ctx.Pending.Cleared        += OnPendingCleared;
             tools.ActiveToolChanged    += OnToolChanged;
 
             SetHover(null);
-            OnLassoPointsChanged();
-            OnLassoSelectionChanged();
+            OnPolygonPointsChanged();
+            OnPolygonSelectionChanged();
             RefreshPending();
             OnToolChanged(tools.Active != null ? tools.Active.Id : MapToolId.Paint);
         }
@@ -65,8 +65,8 @@ namespace WFC.UI {
         {
             if (ctx == null) return;
 
-            ctx.Lasso.PointsChanged    -= OnLassoPointsChanged;
-            ctx.Lasso.SelectionChanged -= OnLassoSelectionChanged;
+            ctx.Polygon.PointsChanged    -= OnPolygonPointsChanged;
+            ctx.Polygon.SelectionChanged -= OnPolygonSelectionChanged;
             ctx.Pending.EditSet        -= OnEditSet;
             ctx.Pending.Cleared        -= OnPendingCleared;
             tools.ActiveToolChanged    -= OnToolChanged;
@@ -93,15 +93,15 @@ namespace WFC.UI {
             PlaceCellObject(hoverHighlight.transform, grid, cell.Value, 0f);
         }
 
-        // ---- Lasso ----
+        // ---- Polygon ----
 
-        void OnLassoPointsChanged()
+        void OnPolygonPointsChanged()
         {
-            IReadOnlyList<Vector2> points = ctx.Lasso.Points;
+            IReadOnlyList<Vector2> points = ctx.Polygon.Points;
             TerrainGrid            grid   = generator.Grid;
 
             outline.positionCount = points.Count;
-            outline.loop          = !ctx.Lasso.IsSelecting && points.Count >= 3;
+            outline.loop          = !ctx.Polygon.IsSelecting && points.Count >= 3;
 
             if (grid == null) return;
 
@@ -114,14 +114,14 @@ namespace WFC.UI {
             }
         }
 
-        void OnLassoSelectionChanged()
+        void OnPolygonSelectionChanged()
         {
             TerrainGrid grid = generator.Grid;
             int         used = 0;
 
             if (grid != null)
             {
-                foreach (Vector2Int cell in ctx.Lasso.SelectedCells)
+                foreach (Vector2Int cell in ctx.Polygon.SelectedCells)
                 {
                     if (used == highlightPool.Count)
                         highlightPool.Add(Instantiate(highlightPrefab, highlightContainer));

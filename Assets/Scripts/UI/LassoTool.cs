@@ -8,20 +8,20 @@ namespace WFC.UI {
         public bool ShowsHover => false;
 
         public void Activate() { }
-        public void Deactivate() => ctx.Lasso.Clear();
-        public void Cancel() => ctx.Lasso.Clear();
+        public void Deactivate() => ctx.Polygon.Clear();
+        public void Cancel() => ctx.Polygon.Clear();
 
         public void OnPointer(in PointerSample p) {
-            LassoSelection lasso = ctx.Lasso;
+            PolygonSelection polygon = ctx.Polygon;
 
             if (p is { Pressed: true, OverUI: false, InsideMap: true }) {
-                lasso.Begin(p.GridPoint);
-            } else if (lasso.IsSelecting && p is { OverUI: false, InsideMap: true } && (p.Held || p.Released)) {
-                lasso.AddPoint(p.GridPoint);
+                polygon.Begin(p.GridPoint);
+            } else if (polygon.IsSelecting && p is { OverUI: false, InsideMap: true } && (p.Held || p.Released)) {
+                polygon.AddPoint(p.GridPoint);
             }
 
             if (p.Released) {
-                lasso.End(ctx.Grid);
+                polygon.End(ctx.Grid);
             }
         }
     }

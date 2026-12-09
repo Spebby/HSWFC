@@ -9,7 +9,7 @@ namespace WFC.UI {
         readonly WFCTerrainGenerator generator;
         readonly TilePaletteUI palette;
 
-        public LassoSelection Lasso { get; } = new();
+        public PolygonSelection Polygon { get; } = new();
         public PendingEdits Pending { get; } = new();
 
         public TerrainGrid Grid => generator.Grid;
@@ -38,7 +38,7 @@ namespace WFC.UI {
         // painted constraints and may have changed the grid, so previews and selection are stale.
         void OnGenerated() {
             Pending.Clear();
-            Lasso.Clear();
+            Polygon.Clear();
         }
 
         public void Dispose() => generator.Generated -= OnGenerated;
