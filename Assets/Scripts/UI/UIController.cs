@@ -7,6 +7,9 @@ using WFC.Terrain;
 
 namespace WFC.UI {
     public class UIController : MonoBehaviour {
+        [Header("Map Editor")]
+        [SerializeField] MapEditorBehaviour mapEditor;
+
         [Header("Generator")]
         [SerializeField] WFCTerrainGenerator generator;
 
@@ -18,6 +21,9 @@ namespace WFC.UI {
         [SerializeField] Slider regionalBiasSlider;
         [SerializeField] TMP_Text regionalBiasValue;
         [SerializeField] TMP_InputField biomeScaleInput;
+        [SerializeField] GameObject brushSizeObj;
+        [SerializeField] TMP_Text brushSizeValue;
+        Slider _brushSizeSlider;
 
         Coroutine _regRoutine;
 
@@ -38,6 +44,19 @@ namespace WFC.UI {
             heightInput.onEndEdit.AddListener(ChangeHeight);
             regionalBiasSlider.onValueChanged.AddListener(ChangeRegionalBias);
             biomeScaleInput.onEndEdit.AddListener(ChangeBiomeScale);
+
+            _brushSizeSlider              = brushSizeObj.GetComponentInChildren<Slider>();
+            _brushSizeSlider.wholeNumbers = true;
+            _brushSizeSlider.minValue     = 1;
+            _brushSizeSlider.maxValue     = 10;
+
+            _brushSizeSlider.SetValueWithoutNotify(mapEditor.BrushSize);
+            brushSizeValue.text = mapEditor.BrushSize.ToString();
+
+            _brushSizeSlider.onValueChanged.AddListener(ChangeBrushSize);
+
+            mapEditor.ActiveToolChanged += OnActiveToolChanged;
+            OnActiveToolChanged(mapEditor.IsPaintToolActive ? MapToolId.Paint : MapToolId.Rectangle);
         }
 
         void ChangeSeed(string value) {
@@ -110,12 +129,31 @@ namespace WFC.UI {
             );
         }
 
+        void ChangeBrushSize(float value) {
+            int size = Mathf.RoundToInt(value);
+
+            mapEditor.BrushSize = size;
+            brushSizeValue.text = size.ToString();
+        }
+
+        void OnActiveToolChanged(MapToolId id) {
+            brushSizeObj.SetActive(id == MapToolId.Paint);
+        }
+
         void OnDestroy() {
             seedInput.onEndEdit.RemoveListener(ChangeSeed);
             widthInput.onEndEdit.RemoveListener(ChangeWidth);
             heightInput.onEndEdit.RemoveListener(ChangeHeight);
             regionalBiasSlider.onValueChanged.RemoveListener(ChangeRegionalBias);
             biomeScaleInput.onEndEdit.RemoveListener(ChangeBiomeScale);
+
+            if (_brushSizeSlider) {
+                _brushSizeSlider.onValueChanged.RemoveListener(ChangeBrushSize);
+            }
+
+            if (mapEditor) {
+                mapEditor.ActiveToolChanged -= OnActiveToolChanged;
+            }
         }
     }
 }
