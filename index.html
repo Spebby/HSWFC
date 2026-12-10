@@ -1,85 +1,76 @@
+
 <!DOCTYPE html>
 <html lang="en-us">
-<head>
+  <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="#2B2B2B">
     <meta name="darkreader-lock">
     <title>HSWFC</title>
     <style>
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #2B2B2B !important;
-            color-scheme: light;
-        }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #2B2B2B;
+      }
 
-        #unity-container {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            background: #2B2B2B;
-        }
+      #unity-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
 
-        #unity-canvas {
-            display: block;
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            border: 0;
-            outline: none;
-            background: #2B2B2B;
-        }
+      #unity-canvas {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #2B2B2B;
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <div id="unity-container">
-        <canvas id="unity-canvas"
-                width=1920
-                height=1080
-                tabindex="-1"></canvas>
+      <canvas id="unity-canvas" width=1920 height=1080 tabindex="-1"></canvas>
     </div>
-
-
     <script src="Build/web.loader.js"></script>
     <script>
-        const canvas = document.querySelector("#unity-canvas");
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
 
-        function resizeCanvas() {
-            canvas.style.width = `${window.innerWidth}px`;
-            canvas.style.height = `${window.innerHeight}px`;
-        }
+        var canvas = document.querySelector("#unity-canvas");
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.position = "fixed";
 
-        window.addEventListener("resize", resizeCanvas);
-        resizeCanvas();
+        document.body.style.textAlign = "left";
 
-        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-            const meta = document.createElement("meta");
-            meta.name = "viewport";
-            meta.content = "width=device-width, height=device-height, initial-scale=1.0, user-scalable=no";
-            document.head.appendChild(meta);
-        }
+      }
 
-        createUnityInstance(canvas, {
-            arguments: [],
-            dataUrl: "Build/web.data.br",
-            frameworkUrl: "Build/web.framework.js.br",
-            codeUrl: "Build/web.wasm.br",
-            streamingAssetsUrl: "StreamingAssets",
-            companyName: "Zero Conflicts Tolerated",
-            productName: "HSWFC",
-            productVersion: "1.0.0",
-            matchWebGLToCanvasSize: true
-        }).then((unityInstance) => {
-        }).catch((message) => {
-            alert(message);
-        });
+      createUnityInstance(document.querySelector("#unity-canvas"), {
+        arguments: [],
+        dataUrl: "Build/web.data.br",
+        frameworkUrl: "Build/web.framework.js.br",
+        codeUrl: "Build/web.wasm.br",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Zero Conflicts Tolerated",
+        productName: "HSWFC",
+        productVersion: "1.0.0",
+        // matchWebGLToCanvasSize: false,
+        // devicePixelRatio: 1,
+      }).then((unityInstance) => {
+      }).catch((message) => {
+        alert(message);
+      });
     </script>
-</body>
+  </body>
 </html>
