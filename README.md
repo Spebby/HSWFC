@@ -13,4 +13,5 @@ Dirt, and the solver retains the branch each cell followed.
 
 ## Attributions
 
-None, so far!
+Tileset sprites are from <https://seliel-the-shaper.itch.io/spring-forest>,
+with some sprite edits done by us.
