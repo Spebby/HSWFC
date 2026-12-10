@@ -81,7 +81,7 @@ namespace WFC.UI {
 
         void ChangeWidth(string value) {
             if (int.TryParse(value, out int newWidth)) {
-                newWidth = Mathf.Clamp(newWidth, 1, 256);
+                newWidth = Mathf.Max(newWidth, 1);
 
                 if (generator.width != newWidth) {
                     generator.width = newWidth;
@@ -94,7 +94,7 @@ namespace WFC.UI {
 
         void ChangeHeight(string value) {
             if (int.TryParse(value, out int newHeight)) {
-                newHeight = Mathf.Clamp(newHeight, 1, 256);
+                newHeight = Mathf.Max(newHeight, 1);
 
                 if (generator.height != newHeight) {
                     generator.height = newHeight;

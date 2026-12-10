@@ -31,10 +31,8 @@ namespace WFC.Core {
         // Declared adjacency, validated and de-duplicated, with each opposite-direction declaration added.
         public SemanticAdjacency[] Adjacencies = System.Array.Empty<SemanticAdjacency>();
 
-        // Preferred noise value per node and per path (NaN: no preference). A path takes the centre of the
-        // deepest node on it that has one.
+        // Preferred noise value per node (NaN: no preference).
         public float[] NodeBiomeCenters;
-        public float[] PathBiomeCenters;
 
         public int PathCount => PathTerrainIds.Length;
 

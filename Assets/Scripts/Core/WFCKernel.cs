@@ -17,48 +17,49 @@ namespace WFC.Core {
 
     /// <summary>Everything the kernel reads and writes. Plain blittable data; the solver fills it from pinned arrays.</summary>
     public unsafe struct WFCKernelArgs {
-        public int width, height, tileCount, windowCount, maxAttempts;
-        public int wordsPerDomain; // ceil(tileCount / 64)
-        public ulong seed;
-        public byte hasPerCellWeights;     // 1 = cellWeights is [width*height*count], 0 = use weight[count]
-        public float* weights;             // [tileCount]
-        public float* cellWeights;         // [cellCount * tileCount], optional
-        public ulong* supportMasks;        // [8][tileCount][wordsPerDomain]
-        public ulong* windowTargets;       // [windowCount][wordsPerDomain]
-        public ulong* windowMarkers;       // [windowCount][wordsPerDomain]
-        public ulong* windowFeasibleMasks; // [windowCount][WFCRules.FEASIBLE_WORDS]
-        public ulong* initialDomains;      // [cellCount][wordsPerDomain]
-        public int* result;                // [cellCount] tile (path) index per cell, written on success
-        public int* resultInfo;            // [3]: status, failCell, attempts
+        public int Width, Height, TileCount, WindowCount, MaxAttempts;
+        public int WordsPerDomain; // ceil(tileCount / 64)
+        public ulong Seed;
+        public byte HasPerCellWeights;     // 1 = cellWeights is in use, 0 = every node weighs 1
+        public float* Weights;             // [tileCount] entropy weight of each tile
+        public float* CellWeights;         // [cellCount * nodeCount] weight of choosing each node in each cell, optional
+        public ulong* SupportMasks;        // [8][tileCount][wordsPerDomain]
+        public ulong* WindowTargets;       // [windowCount][wordsPerDomain]
+        public ulong* WindowMarkers;       // [windowCount][wordsPerDomain]
+        public ulong* WindowFeasibleMasks; // [windowCount][WFCRules.FEASIBLE_WORDS]
+        public ulong* InitialDomains;      // [cellCount][wordsPerDomain]
+        public int* Result;                // [cellCount] tile (path) index per cell, written on success
+        public int* ResultInfo;            // [3]: status, failCell, attempts
 
         // working domain buffers: [cellCount][wordsPerDomain]
-        public ulong* domain;
-        public ulong* baseDomains;
-        public ulong* scratch;
+        public ulong* Domain;
+        public ulong* BaseDomains;
+        public ulong* Scratch;
 
         // [cellCount * tileCount] with per-cell weights, otherwise [tileCount].
-        public float* weightLogWeights;
+        public float* WeightLogWeights;
 
         // Indexed min-heap; keys and pos indexed by cell
-        public float* heapKeys; // [cellCount]
-        public int* heap;       // [cellCount]
-        public int* heapPos;    // [cellCount]
+        public float* HeapKeys; // [cellCount]
+        public int* Heap;       // [cellCount]
+        public int* HeapPos;    // [cellCount]
 
         // ring queue
-        public int* queue; // [2 * cellCount + 1]
+        public int* Queue; // [2 * cellCount + 1]
 
-        public int* changedCells;  // [cellCount]
-        public byte* queuedFlags;  // [2 * cellCount] adjacency and window flags
-        public byte* changedFlags; // [cellCount]
+        public int* ChangedCells;  // [cellCount]
+        public byte* QueuedFlags;  // [2 * cellCount] adjacency and window flags
+        public byte* ChangedFlags; // [cellCount]
 
         // Hierarchy. Tiles are paths: path r's incoming edges occupy [pathOffsets[r], pathOffsets[r + 1])
         // of pathEdges, root first (-1). Flat WFC is a root with one leaf per tile.
-        public int* pathOffsets;  // [tileCount + 1]
-        public int* pathEdges;    // [total path length]
-        public float* edgeWeights; // [edgeCount] authored weight of each child edge
-        public int* edgeList;      // [edgeCount] scratch
-        public int* edgeCounts;    // [edgeCount] scratch
-        public float* edgeSums;    // [edgeCount] scratch
+        public int* PathOffsets;  // [tileCount + 1]
+        public int* PathEdges;    // [total path length]
+        public int NodeCount;
+        public float* EdgeWeights; // [edgeCount] authored weight of each child edge
+        public int* ChildIds;      // [edgeCount] node each edge leads to
+        public int* EdgeList;      // [edgeCount] scratch
+        public int* EdgeCounts;    // [edgeCount] scratch
     }
 
     /// <summary>
@@ -101,7 +102,8 @@ namespace WFC.Core {
         readonly float* _edgeWeights;
         readonly int* _edgeList;
         readonly int* _edgeCounts;
-        readonly float* _edgeSums;
+        readonly int* _childIds;
+        readonly int _nodeCount;
         #endregion
 
         #region Output buffers
@@ -143,48 +145,47 @@ namespace WFC.Core {
         Domain Wm(int window) => new(_windowMarkers, window, _wordsPerDomain);
 
         public WFCState(ref WFCKernelArgs a) {
-            _w                   = a.width;
-            _h                   = a.height;
-            _tileCount           = a.tileCount;
-            _cellCount           = a.width * a.height;
-            _windowCount         = a.windowCount;
-            _maxAttempts         = a.maxAttempts < 1 ? 1 : a.maxAttempts;
-            _perCellWeights      = a.hasPerCellWeights != 0;
-            _weight              = a.weights;
-            _cellWeights         = a.cellWeights;
-            _weightLogWeights    = a.weightLogWeights;
-            _supportMasks        = a.supportMasks;
-            _windowTargets       = a.windowTargets;
-            _windowFeasibleMasks = a.windowFeasibleMasks;
-            _initialDomains      = a.initialDomains;
-            _wordsPerDomain      = a.wordsPerDomain;
-            _domains             = a.domain;
-            _baseDomains         = a.baseDomains;
-            _scratch             = a.scratch;
-            _windowMarkers       = a.windowMarkers;
-            _pathOffsets        = a.pathOffsets;
-            _pathEdges          = a.pathEdges;
-            _edgeWeights         = a.edgeWeights;
-            _edgeList            = a.edgeList;
-            _edgeCounts          = a.edgeCounts;
-            _edgeSums            = a.edgeSums;
-            _result              = a.result;
-            _changedFlags        = a.changedFlags;
-            _resultInfo          = a.resultInfo;
-            _changedCells        = a.changedCells;
-            _rng                 = new SplitMix64(a.seed);
+            _w                   = a.Width;
+            _h                   = a.Height;
+            _tileCount           = a.TileCount;
+            _cellCount           = a.Width * a.Height;
+            _windowCount         = a.WindowCount;
+            _maxAttempts         = a.MaxAttempts < 1 ? 1 : a.MaxAttempts;
+            _perCellWeights      = a.HasPerCellWeights != 0;
+            _weight              = a.Weights;
+            _cellWeights         = a.CellWeights;
+            _weightLogWeights    = a.WeightLogWeights;
+            _supportMasks        = a.SupportMasks;
+            _windowTargets       = a.WindowTargets;
+            _windowFeasibleMasks = a.WindowFeasibleMasks;
+            _initialDomains      = a.InitialDomains;
+            _wordsPerDomain      = a.WordsPerDomain;
+            _domains             = a.Domain;
+            _baseDomains         = a.BaseDomains;
+            _scratch             = a.Scratch;
+            _windowMarkers       = a.WindowMarkers;
+            _pathOffsets        = a.PathOffsets;
+            _pathEdges          = a.PathEdges;
+            _edgeWeights         = a.EdgeWeights;
+            _edgeList            = a.EdgeList;
+            _edgeCounts          = a.EdgeCounts;
+            _childIds            = a.ChildIds;
+            _nodeCount           = a.NodeCount;
+            _result              = a.Result;
+            _changedFlags        = a.ChangedFlags;
+            _resultInfo          = a.ResultInfo;
+            _changedCells        = a.ChangedCells;
+            _rng                 = new SplitMix64(a.Seed);
             _changedCount        = 0;
             _failedCell          = -1;
 
-            _queue = new PropagationQueue(a.queue, a.queuedFlags, _cellCount);
-            _heap  = new EntropyHeap(a.heapKeys, a.heap, a.heapPos);
+            _queue = new PropagationQueue(a.Queue, a.QueuedFlags, _cellCount);
+            _heap  = new EntropyHeap(a.HeapKeys, a.Heap, a.HeapPos);
         }
 
         public void Execute() {
-            int    weightCount = _perCellWeights ? _cellCount * _tileCount : _tileCount;
-            float* srcWeights  = _perCellWeights ? _cellWeights : _weight;
-            for (int i = 0; i < weightCount; i++) {
-                float weight = srcWeights[i];
+            for (int i = 0; i < _tileCount; i++) {
+                float weight = _weight[i];
                 _weightLogWeights[i] = weight > 0f ? weight * math.log(weight) : 0f;
             }
 
@@ -472,7 +473,7 @@ namespace WFC.Core {
 
         #region Weights, Entropy & Collapse
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float WeightOf(int cell, int t) => _perCellWeights ? _cellWeights[(long)cell * _tileCount + t] : _weight[t];
+        float NodeWeight(int cell, int edge) => _perCellWeights ? _cellWeights[(long)cell * _nodeCount + _childIds[edge]] : 1f;
 
         /// <remarks> A small random offset breaks ties between otherwise equivalent cells. </remarks>
         /// <returns>Shannon entropy of a cell's current weighted domain.</returns>
@@ -480,9 +481,6 @@ namespace WFC.Core {
         float Entropy(int cell) {
             Domain domain    = D(cell);
             float  weightSum = 0f, weightLogWeightSum = 0f;
-            float* weightLogWeights = _perCellWeights
-                ? _weightLogWeights + (long)cell * _tileCount
-                : _weightLogWeights;
 
             for (int w = 0; w < _wordsPerDomain; w++) {
                 ulong bits = domain.Word(w);
@@ -491,8 +489,8 @@ namespace WFC.Core {
                     int tile = Domain.FirstSetInWord(w, bits);
                     bits &= bits - 1UL;
 
-                    weightSum          += WeightOf(cell, tile);
-                    weightLogWeightSum += weightLogWeights[tile];
+                    weightSum          += _weight[tile];
+                    weightLogWeightSum += _weightLogWeights[tile];
                 }
             }
 
@@ -502,7 +500,7 @@ namespace WFC.Core {
         /// <summary>
         /// Takes one step down the hierarchy for a cell. The cell's remaining paths share a prefix from the
         /// root; the first place they differ is a branch. Each distinct child edge there is weighted by its
-        /// authored weight times the mean tile weight of the paths that still use it, one is chosen, and
+        /// authored weight times the weight of choosing the node it leads to in this cell, one is chosen, and
         /// the paths through the others are dropped. A flat hierarchy has a single branch at the root, whose
         /// children are the tiles themselves, so this is a weighted pick among them.
         /// </summary>
@@ -528,20 +526,18 @@ namespace WFC.Core {
             for (int path = first; path >= 0; path = domain.NextSet(path + 1)) {
                 int edge = _pathEdges[_pathOffsets[path] + branch];
                 _edgeCounts[edge] = 0;
-                _edgeSums[edge]   = 0f;
             }
 
             int groups = 0;
             for (int path = first; path >= 0; path = domain.NextSet(path + 1)) {
                 int edge                                          = _pathEdges[_pathOffsets[path] + branch];
                 if (_edgeCounts[edge]++ == 0) _edgeList[groups++] = edge;
-                _edgeSums[edge] += WeightOf(cell, path);
             }
 
             float total = 0f;
             for (int g = 0; g < groups; g++) {
                 int edge = _edgeList[g];
-                total += _edgeWeights[edge] * (_edgeSums[edge] / _edgeCounts[edge]);
+                total += _edgeWeights[edge] * NodeWeight(cell, edge);
             }
 
             // Weighted roulette over the groups. When every authored weight is zero, choose uniformly.
@@ -551,7 +547,7 @@ namespace WFC.Core {
                 chosen = -1;
                 for (int g = 0; g < groups; g++) {
                     int   edge   = _edgeList[g];
-                    float weight = _edgeWeights[edge] * (_edgeSums[edge] / _edgeCounts[edge]);
+                    float weight = _edgeWeights[edge] * NodeWeight(cell, edge);
                     if (weight <= 0f) continue;
 
                     chosen       =  edge;

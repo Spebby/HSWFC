@@ -4,30 +4,28 @@ using static System.Math;
 // This is mostly LLM generated, I figure that is fine because it is out of scope for a basic WFC impl.
 namespace WFC.Core {
     /// <summary>
-    /// Optional regional weighting. Each tile prefers the part of the noise range around its "biomeCenter".
-    /// Produces per-cell weight array that <see cref="WFCSolver.Solve"/> accepts. With a semantic graph the tiles are
-    /// paths, and <see cref="CompiledSemanticGraph.PathBiomeCenters"/> supplies their centers.
+    /// Optional regional weighting. Each node prefers the part of the noise range around its biome center.
+    /// Produces the per-cell array that <see cref="WFCSolver.Solve"/> accepts.
     /// </summary>
     public static class BiomeWeights {
-        /// <param name="weight">Base weight per tile.</param>
-        /// <param name="biomeCenter">Preferred noise value (0..1) per tile, or NaN for a tile that ignores the noise.</param>
+        /// <param name="nodeBiomeCenter">Preferred noise value (0..1) per node, or NaN for a node that ignores the noise.</param>
         /// <param name="regionalBias">0 = ignore the noise, 1 = strong regional preference.</param>
         /// <param name="noiseScale">Cells per noise lattice step; larger = bigger regions.</param>
-        /// <returns>Weights, cell-major: [(y * width + x) * count + tile].</returns>
-        public static float[] Build(int width, int height, ulong seed, float[] weight, float[] biomeCenter,
+        /// <returns>Weights, cell-major: [(y * width + x) * nodeCount + node]. 1 for a node with no center.</returns>
+        public static float[] Build(int width, int height, ulong seed, float[] nodeBiomeCenter,
                                     float regionalBias, float noiseScale = 7f) {
-            int     n     = weight.Length;
+            int     n     = nodeBiomeCenter.Length;
             float[] noise = Noise(width, height, Max(0.5f, noiseScale), seed);
             float[] w     = new float[width * height * n];
             for (int i = 0; i < width * height; i++) {
-                for (int t = 0; t < n; t++) {
-                    if (float.IsNaN(biomeCenter[t])) {
-                        w[i * n + t] = Max(1e-4f, weight[t]);
+                for (int node = 0; node < n; node++) {
+                    if (float.IsNaN(nodeBiomeCenter[node])) {
+                        w[i * n + node] = 1f;
                         continue;
                     }
 
-                    float dv = noise[i] - biomeCenter[t];
-                    w[i * n + t] = Max(1e-4f, weight[t] * (float)Exp(-20f * regionalBias * dv * dv));
+                    float dv = noise[i] - nodeBiomeCenter[node];
+                    w[i * n + node] = Max(1e-4f, (float)Exp(-20f * regionalBias * dv * dv));
                 }
             }
 

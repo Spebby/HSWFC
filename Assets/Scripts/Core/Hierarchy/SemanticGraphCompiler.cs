@@ -13,14 +13,14 @@ namespace WFC.Core {
         /// The hierarchy of an ungrouped terrain set: a root with one leaf per terrain, in terrain order.
         /// Every path is a terrain, so solving it is plain WFC.
         /// </summary>
-        public static CompiledSemanticGraph Flat(int terrainCount) {
+        public static CompiledSemanticGraph Flat(int terrainCount, float[] weights = null) {
             if (terrainCount < 1) throw new ArgumentOutOfRangeException(nameof(terrainCount));
 
             SemanticGraph graph = new(0);
             graph.Nodes.Add(new SemanticNode(0));
             for (int terrain = 0; terrain < terrainCount; terrain++) {
                 graph.Nodes.Add(new SemanticNode(terrain + 1, terrain));
-                graph.Nodes[0].Children.Add(new SemanticEdge(terrain + 1, 1f));
+                graph.Nodes[0].Children.Add(new SemanticEdge(terrain + 1, weights == null ? 1f : weights[terrain]));
             }
 
             return Compile(graph, terrainCount);
@@ -47,6 +47,7 @@ namespace WFC.Core {
                 compiled.ChildOffsets[nodeId]     = edgeIndex;
                 compiled.LeafTerrainIds[nodeId]   = node.TerrainId;
                 compiled.NodeBiomeCenters[nodeId] = node.BiomeCenter;
+                if (!float.IsNaN(node.BiomeCenter)) compiled.HasBiome = true;
 
                 foreach (SemanticEdge edge in node.Children) {
                     compiled.ChildIds[edgeIndex]     = edge.ChildID;
@@ -57,7 +58,6 @@ namespace WFC.Core {
 
             compiled.ChildOffsets[nodeCount] = edgeIndex;
             BuildPaths(compiled, order);
-            BuildPathBiomeCenters(compiled);
             return compiled;
         }
 
@@ -100,7 +100,7 @@ namespace WFC.Core {
                         throw new ArgumentException($"Node {nodeId} lists child {edge.ChildID} twice.", nameof(graph));
                     }
 
-                    if (edge.Weight < 0 || float.IsNaN(edge.Weight) || float.IsInfinity(edge.Weight)) {
+                    if (edge.ChildID < 0 || edge.Weight < 0f || float.IsNaN(edge.Weight) || float.IsInfinity(edge.Weight)) {
                         throw new ArgumentException($"Edge {nodeId} -> {edge.ChildID} has an invalid weight.", nameof(graph));
                     }
                 }
@@ -136,24 +136,6 @@ namespace WFC.Core {
             }
 
             return result.ToArray();
-        }
-
-        // A path is biased by the deepest node on it that states a preference.
-        static void BuildPathBiomeCenters(CompiledSemanticGraph graph) {
-            graph.PathBiomeCenters = new float[graph.PathCount];
-            for (int path = 0; path < graph.PathCount; path++) {
-                float center = float.NaN;
-                for (int i = graph.PathNodeOffsets[path + 1] - 1; i >= graph.PathNodeOffsets[path]; i--) {
-                    float candidate = graph.NodeBiomeCenters[graph.PathNodes[i]];
-                    if (float.IsNaN(candidate)) continue;
-
-                    center = candidate;
-                    break;
-                }
-
-                graph.PathBiomeCenters[path] = center;
-                if (!float.IsNaN(center)) graph.HasBiome = true;
-            }
         }
 
         static void BuildPaths(CompiledSemanticGraph graph, int[] order) {

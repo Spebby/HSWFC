@@ -41,7 +41,7 @@ namespace WFC.Core {
         bool _isDisposed;
         readonly int _wordsPerDomain;
 
-        /// <summary>Number of paths: the tiles the solver works with, and the stride of per-cell weights.</summary>
+        /// <summary>Number of paths: the tiles the solver works with.</summary>
         public int TileCount { get; }
 
         /// <summary>Terrain index per cell, index = y * Width + x. Overwritten by every successful Solve.</summary>
@@ -72,7 +72,7 @@ namespace WFC.Core {
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             _width        = width;
             _height       = height;
-            _graph        = semanticGraph ?? SemanticGraphCompiler.Flat(rules.count);
+            _graph        = semanticGraph ?? SemanticGraphCompiler.Flat(rules.count, rules.weight);
             _rules        = PathRules.Expand(rules, _graph);
             TileCount    = _rules.count;
             _cellCount    = checked(width * height);
@@ -94,42 +94,41 @@ namespace WFC.Core {
             ResetInitialDomains();
             _hasPerCellWeights = hasPerCellWeights;
 
-            int weightCount = hasPerCellWeights
-                ? checked(_cellCount * TileCount)
-                : TileCount;
+            int weightCount = hasPerCellWeights ? checked(_cellCount * _graph.NodeCount) : 0;
 
             int edgeCount = Math.Max(1, _graph.ChildWeights.Length);
 
             _args = new WFCKernelArgs {
-                width               = width, height = height, tileCount = TileCount, windowCount = _rules.windowCount,
-                weights             = Pin(_rules.weight),
-                supportMasks        = Pin(_rules.support),
-                windowTargets       = Pin(_rules.windowCount == 0 ? new ulong[_wordsPerDomain] : _rules.windowTargets),
-                windowMarkers       = Pin(_rules.windowCount == 0 ? new ulong[_wordsPerDomain] : _rules.windowMarkers),
-                windowFeasibleMasks = Pin(_rules.windowFeasible),
-                initialDomains      = Pin(_initialDomains),
-                result              = Pin(_resultPaths),
-                resultInfo          = Pin(_resultInfo),
-                pathOffsets        = Pin(_graph.PathNodeOffsets),
-                pathEdges          = Pin(_graph.PathEdgeIndices),
-                edgeWeights         = Pin(_graph.ChildWeights.Length == 0 ? new float[1] : _graph.ChildWeights),
-                edgeList            = Pin(new int[edgeCount]),
-                edgeCounts          = Pin(new int[edgeCount]),
-                edgeSums            = Pin(new float[edgeCount]),
-                wordsPerDomain      = _wordsPerDomain,
-                domain              = Pin(new ulong[domainWordCount]),
-                baseDomains         = Pin(new ulong[domainWordCount]),
-                scratch             = Pin(new ulong[domainWordCount]),
-                heapKeys            = Pin(new float[_cellCount]),
-                heap                = Pin(new int[_cellCount]),
-                heapPos             = Pin(new int[_cellCount]),
-                queue               = Pin(new int[2 * _cellCount + 1]),
-                changedCells        = Pin(new int[_cellCount]),
-                queuedFlags         = Pin(new byte[2 * _cellCount]),
-                changedFlags        = Pin(new byte[_cellCount]),
-                hasPerCellWeights   = (byte)(hasPerCellWeights ? 1 : 0),
-                cellWeights         = hasPerCellWeights ? Pin(new float[weightCount]) : null,
-                weightLogWeights    = Pin(new float[weightCount])
+                Width               = width, Height = height, TileCount = TileCount, WindowCount = _rules.windowCount,
+                Weights             = Pin(_rules.weight),
+                SupportMasks        = Pin(_rules.support),
+                WindowTargets       = Pin(_rules.windowCount == 0 ? new ulong[_wordsPerDomain] : _rules.windowTargets),
+                WindowMarkers       = Pin(_rules.windowCount == 0 ? new ulong[_wordsPerDomain] : _rules.windowMarkers),
+                WindowFeasibleMasks = Pin(_rules.windowFeasible),
+                InitialDomains      = Pin(_initialDomains),
+                Result              = Pin(_resultPaths),
+                ResultInfo          = Pin(_resultInfo),
+                PathOffsets        = Pin(_graph.PathNodeOffsets),
+                PathEdges          = Pin(_graph.PathEdgeIndices),
+                EdgeWeights         = Pin(_graph.ChildWeights.Length == 0 ? new float[1] : _graph.ChildWeights),
+				ChildIds            = Pin(_graph.ChildIds.Length == 0 ? new int[1] : _graph.ChildIds),
+				NodeCount           = _graph.NodeCount,
+				EdgeList            = Pin(new int[edgeCount]),
+                EdgeCounts          = Pin(new int[edgeCount]),
+                WordsPerDomain      = _wordsPerDomain,
+                Domain              = Pin(new ulong[domainWordCount]),
+                BaseDomains         = Pin(new ulong[domainWordCount]),
+                Scratch             = Pin(new ulong[domainWordCount]),
+                HeapKeys            = Pin(new float[_cellCount]),
+                Heap                = Pin(new int[_cellCount]),
+                HeapPos             = Pin(new int[_cellCount]),
+                Queue               = Pin(new int[2 * _cellCount + 1]),
+                ChangedCells        = Pin(new int[_cellCount]),
+                QueuedFlags         = Pin(new byte[2 * _cellCount]),
+                ChangedFlags        = Pin(new byte[_cellCount]),
+                HasPerCellWeights   = (byte)(hasPerCellWeights ? 1 : 0),
+                CellWeights         = hasPerCellWeights ? Pin(new float[weightCount]) : null,
+                WeightLogWeights    = Pin(new float[TileCount])
             };
         }
 
@@ -143,7 +142,8 @@ namespace WFC.Core {
         /// <summary>
         /// Solves the grid using the supplied seed and optional constraints.
         /// Initial domains restrict which paths may occupy each cell, one entry per cell per path word.
-        /// Cell weights hold one weight per path per cell, cell-major, and bias selection independently per cell.
+        /// Cell weights hold one weight per graph node per cell, cell-major. A node's weight scales the chance of choosing it
+        /// among its siblings in that cell, and affects nothing above or below it.
         /// With a flat graph a path is a terrain.
         /// initialSemanticNodes gives each cell a node to start from, or -1 for the root; the cell can then only
         /// become paths through that node. Boundary constraints remove tiles whose MustExist neighbours would
@@ -151,7 +151,7 @@ namespace WFC.Core {
         /// </summary>
         public WFCStatus Solve(ulong seed, ReadOnlySpan<ulong> initialDomains = default, ReadOnlySpan<float> cellWeights = default, int maxAttempts = 100, bool useWindows = true, ReadOnlySpan<int> initialSemanticNodes = default) {
             const string INIT_DOMAIN_LENGTH_MISMATCH = "initialDomains needs one entry per cell per domain word";
-            const string CELL_WEIGHT_COUNT_MISMATCH  = "cellWeights needs one entry per path per cell";
+            const string CELL_WEIGHT_COUNT_MISMATCH  = "cellWeights needs one entry per node per cell";
             const string SOLVER_CELL_WEIGHT_ERROR    = "This solver was not configured for per-cell weights";
             const float  MIN_TILE_WEIGHT             = 1e-4f;
 
@@ -175,11 +175,11 @@ namespace WFC.Core {
 
             // config per cell weights
             if (_hasPerCellWeights) {
-                if (cellWeights.Length != checked(_cellCount * TileCount)) {
+                if (cellWeights.Length != checked(_cellCount * _graph.NodeCount)) {
                     throw new ArgumentException(CELL_WEIGHT_COUNT_MISMATCH, nameof(cellWeights));
                 }
 
-                float* weights = _args.cellWeights;
+                float* weights = _args.CellWeights;
                 for (int i = 0; i < cellWeights.Length; i++) {
                     weights[i] = Math.Max(MIN_TILE_WEIGHT, cellWeights[i]);
                 }
@@ -198,9 +198,9 @@ namespace WFC.Core {
             ApplyBoundary();
 
             // config kernel args
-            _args.seed        = seed;
-            _args.maxAttempts = maxAttempts;
-            _args.windowCount = useWindows ? _rules.windowCount : 0;
+            _args.Seed        = seed;
+            _args.MaxAttempts = maxAttempts;
+            _args.WindowCount = useWindows ? _rules.windowCount : 0;
 
             _resultInfo[0] = (int)WFCStatus.Failed;
             _resultInfo[1] = -1;

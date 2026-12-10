@@ -17,8 +17,7 @@ namespace WFC.Core {
         public readonly int TerrainId;
 
         /// <summary>
-        /// Where on the regional noise (0..1) this node prefers to appear, or NaN for no preference. A path uses the
-        /// centre of the deepest node on it that has one.
+        /// Where on the regional noise (0..1) this node prefers to appear, or NaN for no preference.
         /// </summary>
         public float BiomeCenter = float.NaN;
 

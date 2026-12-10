@@ -508,17 +508,20 @@ namespace WFC.Tests {
         public void CellWeightsBiasTheResult() {
             WFCRulesBuilder b = new(2);
             b.AllowCardinal(0, 1);
-            WFCRules  rules = b.Build();
-            const int W     = 30;
-            const int H     = 30;
-            float[]   cw    = new float[W * H * 2];
+            WFCRules rules = b.Build();
+            const int W          = 30;
+            const int H          = 30;
+            const int NODE_COUNT = 3;
+
+            float[] cw = new float[W * H * NODE_COUNT];
             for (int i = 0; i < W * H; i++) {
-                cw[i * 2]     = 1f;
-                cw[i * 2 + 1] = i % W < W / 2 ? 0.0001f : 1000f;
+                cw[i * NODE_COUNT + 1] = 1f;
+                cw[i * NODE_COUNT + 2] = i % W < W / 2 ? 0.0001f : 1000f;
             }
 
             using WFCSolver s = new(rules, W, H, true);
             Assert.AreEqual(WFCStatus.Success, s.Solve(5, default, cw));
+
             int left = 0, right = 0;
             for (int y = 0; y < H; y++) {
                 for (int x = 0; x < W; x++) {
@@ -536,8 +539,8 @@ namespace WFC.Tests {
 
         [Test]
         public void BiomeWeightsAreDeterministic() {
-            float[] a = BiomeWeights.Build(12, 9, 3, new[] { 1f, 2f }, new[] { 0.2f, 0.8f }, 0.7f);
-            float[] b = BiomeWeights.Build(12, 9, 3, new[] { 1f, 2f }, new[] { 0.2f, 0.8f }, 0.7f);
+            float[] a = BiomeWeights.Build(12, 9, 3, new[] { 1f, 2f }, 0.7f);
+            float[] b = BiomeWeights.Build(12, 9, 3, new[] { 1f, 2f }, 0.7f);
             Assert.AreEqual(a, b);
             Assert.AreEqual(12 * 9 * 2, a.Length);
         }

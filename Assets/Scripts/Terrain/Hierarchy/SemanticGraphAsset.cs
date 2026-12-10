@@ -22,7 +22,7 @@ namespace WFC.Terrain {
             [Tooltip("Use the preview color below in Semantic Paths.")]
             public bool overridePreviewColor;
             public Color previewColor = Color.white;
-            [Tooltip("Prefer to appear where the regional noise is near the center below. Applies to everything below this node unless a deeper node states its own.")]
+            [Tooltip("Prefer to appear where the regional noise is near the center below. Weights the choice of this node among its siblings only.")]
             public bool useBiomeCenter;
             [Range(0f, 1f)] public float biomeCenter = 0.5f;
             public List<Child> children = new();

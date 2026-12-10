@@ -33,11 +33,11 @@ MonoBehaviour:
     biomeCenter: 0.75
     children:
     - nodeId: 3
-      weight: 4
+      weight: 20
     - nodeId: 4
       weight: 1
     - nodeId: 7
-      weight: 4
+      weight: 2
   - name: Shore
     terrain: {fileID: 0}
     overridePreviewColor: 1
@@ -56,7 +56,7 @@ MonoBehaviour:
     overridePreviewColor: 0
     previewColor: {r: 0.345, g: 0.655, b: 0.333, a: 1}
     useBiomeCenter: 1
-    biomeCenter: 0.75
+    biomeCenter: 1
     children: []
   - name: Dirt
     terrain: {fileID: 11400000, guid: 44358bc666a0a0f0a9cc9b678efb1c78, type: 2}
@@ -84,7 +84,7 @@ MonoBehaviour:
     overridePreviewColor: 1
     previewColor: {r: 0.764151, g: 0.40730688, b: 0.43172994, a: 1}
     useBiomeCenter: 1
-    biomeCenter: 1
+    biomeCenter: 0.5
     children:
     - nodeId: 6
       weight: 1

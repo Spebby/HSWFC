@@ -126,7 +126,8 @@ namespace WFC.Terrain {
             try {
                 CompiledTerrain compiled = TerrainCompiler.Compile(terrainGraph);
                 initialSemanticNodes = BuildInitialSemanticNodes(compiled.SemanticGraph);
-                WFCSolver solver = new(compiled.Rules, width, height, regionalBias > 0f, useBurst ? new BurstWFCExecutor() : new ManagedIWFCExecutor(), compiled.SemanticGraph);
+                IWFCExecutor executor = useBurst ? new BurstWFCExecutor() : new ManagedIWFCExecutor();
+                WFCSolver    solver      = new(compiled.Rules, width, height, regionalBias > 0f && compiled.SemanticGraph.HasBiome, executor, compiled.SemanticGraph);
 
                 _solver?.Dispose();
                 _solver = solver;
@@ -141,9 +142,7 @@ namespace WFC.Terrain {
 
             float[] cw = null;
             if (regionalBias > 0f && Ct.SemanticGraph.HasBiome) {
-                float[] baseWeights = new float[Ct.SemanticGraph.PathCount];
-                Array.Fill(baseWeights, 1f);
-                cw = BiomeWeights.Build(width, height, s ^ BIOME_SALT, baseWeights, Ct.SemanticGraph.PathBiomeCenters, regionalBias, biomeScale);
+                cw = BiomeWeights.Build(width, height, s ^ BIOME_SALT, Ct.SemanticGraph.NodeBiomeCenters, regionalBias, biomeScale);
             }
 
             WFCStatus status = _solver.Solve(s, default, cw, maxAttempts, enforceVisualConstraints, initialSemanticNodes);

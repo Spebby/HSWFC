@@ -586,7 +586,7 @@ namespace WFC.Terrain.Editor {
         }
 
         void DrawBiome(SemanticGraphAsset.Node node) {
-            bool on = GUILayout.Toggle(node.useBiomeCenter, new GUIContent("B", "Prefer a place on the regional noise (biome). Applies to everything below this node unless a deeper node sets its own."), EditorStyles.miniButton, GUILayout.Width(22));
+            bool on = GUILayout.Toggle(node.useBiomeCenter, new GUIContent("B", "Prefer a place on the regional noise (biome). Weights the choice of this node among its siblings only."), EditorStyles.miniButton, GUILayout.Width(22));
             if (on != node.useBiomeCenter) {
                 Defer("Toggle biome center", () => node.useBiomeCenter = on);
             }

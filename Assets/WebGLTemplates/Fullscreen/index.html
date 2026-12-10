@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#2B2B2B">
+    <meta name="darkreader-lock">
+    <title>{{{ PRODUCT_NAME }}}</title>
+#if SHOW_DIAGNOSTICS
+    <link rel="stylesheet" href="<<<TemplateData/diagnostics.css>>>">
+    <script src="<<<TemplateData/diagnostics.js>>>"></script>
+#endif
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #2B2B2B !important;
+            color-scheme: light;
+        }
+
+        #unity-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #2B2B2B;
+        }
+
+        #unity-canvas {
+            display: block;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            outline: none;
+            background: #2B2B2B;
+        }
+    </style>
+</head>
+<body>
+    <div id="unity-container">
+        <canvas id="unity-canvas"
+                width={{{ WIDTH }}}
+                height={{{ HEIGHT }}}
+                tabindex="-1"></canvas>
+    </div>
+
+#if SHOW_DIAGNOSTICS
+    <img id="diagnostics-icon" src="TemplateData/webmemd-icon.png">
+#endif
+
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+        const canvas = document.querySelector("#unity-canvas");
+
+        function resizeCanvas() {
+            canvas.style.width = `${window.innerWidth}px`;
+            canvas.style.height = `${window.innerHeight}px`;
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+            const meta = document.createElement("meta");
+            meta.name = "viewport";
+            meta.content = "width=device-width, height=device-height, initial-scale=1.0, user-scalable=no";
+            document.head.appendChild(meta);
+        }
+
+        createUnityInstance(canvas, {
+            arguments: [],
+            dataUrl: "Build/{{{ DATA_FILENAME }}}",
+            frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+            workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+            codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+            symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+            productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+            productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+            matchWebGLToCanvasSize: true
+        }).then((unityInstance) => {
+#if SHOW_DIAGNOSTICS
+            const diagnosticsIcon = document.getElementById("diagnostics-icon");
+            diagnosticsIcon.style.position = "fixed";
+            diagnosticsIcon.style.bottom = "10px";
+            diagnosticsIcon.style.right = "10px";
+            diagnosticsIcon.onclick = () => {
+                unityDiagnostics.openDiagnosticsDiv(unityInstance.GetMetricsInfo);
+            };
+#endif
+        }).catch((message) => {
+            alert(message);
+        });
+    </script>
+</body>
+</html>
